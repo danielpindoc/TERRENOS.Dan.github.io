@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Dashboard interactivo de terrenos de Azuay con estadística descriptiva completa, boxplots, asimetría, curtosis, correlación, regresión lineal, Machine Learning y Asistente de IA." />
+  <title>Terrenos Azuay | Dashboard Estadístico, ML & Asistente IA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root{--ink:#10243a;--muted:#64748b;--line:#e2e8f0;--brand:#087f6e;--brand2:#0ea5a4;--soft:#f3f8f7}
+    *{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;background:#f4f7fb;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 24px rgba(15,35,55,.045)}
+    .section-title{font-size:1.15rem;font-weight:800;letter-spacing:-.02em;color:#142d43}.eyebrow{font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:#0b8976}
+    .muted{color:var(--muted)} .control{width:100%;border:1px solid #cbd5e1;border-radius:11px;background:#fff;padding:10px 12px;font-size:.88rem;color:#142d43;outline:none;transition:.15s}.control:focus{border-color:#0d9488;box-shadow:0 0 0 3px rgba(13,148,136,.12)}
+    .kpi{position:relative;overflow:hidden;transition:transform .18s,box-shadow .18s}.kpi:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(15,35,55,.08)}.kpi:after{content:"";position:absolute;width:85px;height:85px;border-radius:50%;right:-28px;top:-30px;background:rgba(13,148,136,.07)}
+    .metric{font-size:clamp(1.2rem,2.3vw,1.8rem);font-weight:850;letter-spacing:-.04em;line-height:1.2;overflow-wrap:anywhere}
+    .chart-wrap{position:relative;height:330px;width:100%;overflow:hidden}.chart-wrap.tall{height:390px}.chart-wrap.short{height:270px}.chart-wrap.mini{height:190px}.chart-wrap.box{height:150px}
+    .chart-wrap canvas{display:block;width:100%!important;height:100%!important}
+    #map{height:460px;width:100%;border-radius:15px;z-index:1;background:#e2e8f0}
+    .leaflet-tooltip.parroquia-tip{background:rgba(12,28,43,.96);color:#f8fafc;border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:10px 12px;box-shadow:0 12px 30px rgba(0,0,0,.28);font-size:.78rem}
+    .tag{display:inline-flex;align-items:center;padding:4px 8px;border-radius:7px;font-size:.68rem;font-weight:750}
+    .btn{border-radius:11px;padding:10px 14px;font-size:.82rem;font-weight:750;transition:.18s;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}.btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important}
+    .btn-primary{background:#087f6e;color:white}.btn-primary:hover{background:#06685b;transform:translateY(-1px)}.btn-soft{background:#eef4f6;color:#244256}.btn-soft:hover{background:#e1ebee}.btn-indigo{background:#4f46e5;color:white}.btn-indigo:hover{background:#4338ca;transform:translateY(-1px)}
+    .stat-table{width:100%;border-collapse:collapse;font-size:.82rem}.stat-table th,.stat-table td{padding:11px 12px;border-bottom:1px solid #e8eef2;text-align:right}.stat-table th:first-child,.stat-table td:first-child{text-align:left}.stat-table thead{background:#f7fafb;color:#526779;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em}.stat-table tr:last-child td{border-bottom:0}
+    input[type=range]{width:100%;accent-color:#087f6e;cursor:pointer}.range-head{display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:.82rem;font-weight:750}
+    .empty{padding:22px;border:1px dashed #cbd5e1;border-radius:14px;text-align:center;color:#64748b;background:#f8fafc;font-size:.86rem}
+    .nav-pill{border-radius:999px;background:rgba(255,255,255,.14);padding:7px 14px;transition:.15s;border:1px solid rgba(255,255,255,.1)}.nav-pill:hover{background:rgba(255,255,255,.26);transform:translateY(-1px)}
+    .preset-chip{border:1px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:999px;padding:5px 11px;font-size:.74rem;font-weight:700;cursor:pointer;transition:.15s}.preset-chip:hover{border-color:#087f6e;background:#f0fdfa;color:#0f766e}
+
+    /* ESTILOS DEL ASISTENTE DE IA */
+    #aiFab{position:fixed;right:20px;bottom:20px;z-index:9999;background:linear-gradient(135deg,#0f172a,#087f6e);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:13px 20px;font-weight:800;font-size:.86rem;box-shadow:0 16px 36px rgba(8,127,110,.38);cursor:pointer;display:flex;align-items:center;gap:9px;transition:.2s}
+    #aiFab:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 20px 42px rgba(8,127,110,.48)}
+    #aiDrawer{position:fixed;right:20px;bottom:82px;width:min(420px,calc(100vw - 32px));height:min(580px,calc(100vh - 110px));z-index:9998;background:#fff;border:1px solid #cbd5e1;border-radius:24px;box-shadow:0 24px 60px rgba(15,23,42,.25);display:none;flex-direction:column;overflow:hidden}
+    #aiDrawer.open{display:flex;animation:aiPop .2s ease-out}
+    @keyframes aiPop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+    .ai-msg-bot{background:#f1f5f9;color:#0f172a;border-radius:16px 16px 16px 4px;padding:10px 13px;font-size:.82rem;line-height:1.48;max-width:88%;border:1px solid #e2e8f0}
+    .ai-msg-user{background:linear-gradient(135deg,#087f6e,#0d9488);color:#fff;border-radius:16px 16px 4px 16px;padding:10px 13px;font-size:.82rem;line-height:1.45;max-width:85%;align-self:flex-end}
+    .ai-quick-btn{font-size:.7rem;font-weight:700;padding:5px 9px;border-radius:999px;background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;cursor:pointer;white-space:nowrap;transition:.15s}
+    .ai-quick-btn:hover{background:#ccfbf1}
+    @media(max-width:640px){#map{height:360px}.chart-wrap{height:290px}.chart-wrap.tall{height:330px}.stat-table{font-size:.72rem}.stat-table th,.stat-table td{padding:8px 6px}}
+  </style>
+</head>
+<body>
+  <header class="text-white" style="background:linear-gradient(115deg,#10283b 0%,#123d4a 55%,#087f6e 100%)">
+    <div class="max-w-7xl mx-auto px-4 py-9 md:py-12">
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+        <div class="max-w-3xl">
+          <div class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold text-teal-100">AZUAY · ECUADOR · ESTADÍSTICA, ML & ASISTENTE IA</div>
+          <h1 class="mt-4 text-3xl md:text-5xl font-black tracking-tight">Explorador de terrenos</h1>
+          <p class="mt-3 max-w-2xl text-sm md:text-base leading-relaxed text-slate-200">Explora propiedades, analiza distribución estadística completa, entrena modelos de Machine Learning y pídele al Asistente de IA que filtre, calcule o explique cualquier resultado.</p>
+          <div class="mt-4">
+            <button type="button" id="btnOpenAiHeader" class="inline-flex items-center gap-2 rounded-xl bg-white text-slate-900 px-4 py-2.5 text-xs font-black shadow-lg hover:bg-teal-50 transition cursor-pointer">
+              <span>✦ Hablar con el Asistente IA (Filtra, entrena y analiza por ti)</span>
+            </button>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-white/15 bg-white/10 px-5 py-4 min-w-56">
+          <div class="text-xs uppercase tracking-widest text-teal-100">Base analizada</div>
+          <div class="mt-1 text-3xl font-black" id="headerCount">190</div>
+          <div class="text-xs text-slate-200">registros · 7 parroquias</div>
+        </div>
+      </div>
+      <nav class="mt-7 flex flex-wrap gap-2 text-xs font-bold">
+        <a class="nav-pill" href="#explorar">1. Filtros y Mapa</a>
+        <a class="nav-pill" href="#estadistica">2. Tendencia y Dispersión</a>
+        <a class="nav-pill" href="#forma-boxplot">3. Boxplot, Asimetría y Curtosis</a>
+        <a class="nav-pill" href="#regresion">4. Correlación y Predicción</a>
+        <a class="nav-pill bg-indigo-500/40 border-indigo-300/40" href="#machine-learning">5. Machine Learning</a>
+        <a class="nav-pill" href="#costo">6. Función de Costo</a>
+        <a class="nav-pill" href="#residuos">7. Residuos</a>
+        <a class="nav-pill" href="#conclusiones-sec">8. Conclusiones</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-8 md:py-10 space-y-7">
+    <!-- BUSCADOR INTUITIVO CON PRESETS -->
+    <section id="explorar" class="panel p-5 md:p-6">
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+        <div>
+          <div class="eyebrow">Buscador inteligente</div>
+          <h2 class="section-title mt-1">Encuentra tu terreno ideal</h2>
+          <p class="muted text-xs mt-1">Usa los accesos rápidos, filtra manualmente o pídele al Asistente IA que busque por ti.</p>
+        </div>
+        <button id="btnReset" class="btn btn-soft">Limpiar filtros ↺</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 mb-5 pb-4 border-b border-slate-100">
+        <span class="text-xs font-bold text-slate-500 mr-1">Explorar rápido:</span>
+        <button type="button" class="preset-chip" data-preset="all">Todos los terrenos</button>
+        <button type="button" class="preset-chip" data-preset="urbano">Solo Urbanos</button>
+        <button type="button" class="preset-chip" data-preset="rural">Solo Rurales</button>
+        <button type="button" class="preset-chip" data-preset="economicos">Presupuesto ≤ $100k</button>
+        <button type="button" class="preset-chip" data-preset="completos">Planos + Todos los servicios</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <label class="text-xs font-bold text-slate-600">Parroquia<select id="fParroquia" class="control mt-1"><option value="Todas">Todas las parroquias</option></select></label>
+        <label class="text-xs font-bold text-slate-600">Zona<select id="fZona" class="control mt-1"><option value="Todas">Todas</option><option>Rural</option><option>Urbano</option></select></label>
+        <label class="text-xs font-bold text-slate-600">Topografía<select id="fTopo" class="control mt-1"><option value="Todas">Todas</option><option>Plano</option><option>Irregular</option></select></label>
+        <label class="text-xs font-bold text-slate-600">Alcantarillado<select id="fAlc" class="control mt-1"><option value="Todos">Todos</option><option value="Si">Sí</option><option value="No">No</option></select></label>
+        <label class="text-xs font-bold text-slate-600">Servicios básicos<select id="fServ" class="control mt-1"><option value="Todos">Todos</option><option value="Si">Sí</option><option value="No">No</option></select></label>
+        <label class="text-xs font-bold text-slate-600">Presupuesto máximo (USD)<input id="fMaxVal" class="control mt-1" type="number" min="0" placeholder="Sin límite" /></label>
+        <label class="text-xs font-bold text-slate-600">Metraje mínimo (m²)<input id="fMinM2" class="control mt-1" type="number" min="0" placeholder="Cualquier superficie" /></label>
+        <label class="text-xs font-bold text-slate-600">Ordenar resultados<select id="fOrden" class="control mt-1"><option value="pm2_asc">Menor valor por m²</option><option value="val_asc">Menor precio total</option><option value="m2_desc">Mayor metraje</option><option value="pm2_desc">Mayor valor por m²</option></select></label>
+      </div>
+      <div class="mt-4 flex flex-wrap gap-2 text-xs text-slate-500"><span class="rounded-full bg-slate-100 px-3 py-1" id="activeFilters">Sin filtros adicionales</span><span class="rounded-full bg-teal-50 text-teal-800 px-3 py-1">X estadística: metraje · Y estadística: valor total</span></div>
+    </section>
+
+    <!-- KPIS -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <article class="panel kpi p-5"><div class="eyebrow">Resultados</div><div class="metric mt-2" id="kpiCount">—</div><div class="muted text-xs mt-2" id="kpiTotalSub">terrenos encontrados</div></article>
+      <article class="panel kpi p-5"><div class="eyebrow">Valor económico promedio</div><div class="metric mt-2" id="kpiAvgVal">—</div><div class="muted text-xs mt-2" id="kpiMedVal">Mediana: —</div></article>
+      <article class="panel kpi p-5"><div class="eyebrow">Metraje promedio</div><div class="metric mt-2" id="kpiAvgM2">—</div><div class="muted text-xs mt-2" id="kpiMedM2">Mediana: —</div></article>
+      <article class="panel kpi p-5"><div class="eyebrow">Valor promedio por m²</div><div class="metric mt-2" id="kpiAvgPm2">—</div><div class="muted text-xs mt-2" id="kpiMedPm2">Mediana: —</div></article>
+    </section>
+
+    <!-- MAPA Y RECOMENDACIONES -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+      <article class="panel p-5 xl:col-span-7">
+        <div class="flex flex-wrap justify-between items-start gap-3 mb-4"><div><div class="eyebrow">Exploración geográfica</div><h2 class="section-title mt-1">Mapa satelital de parroquias</h2><p class="muted text-xs mt-1">Pasa el cursor para ver métricas y selecciona una parroquia para filtrar.</p></div><button id="btnCenterMap" class="btn btn-soft">Centrar mapa</button></div>
+        <div id="map"></div><div id="mapLegend" class="mt-3 flex flex-wrap gap-2"></div>
+        <p class="mt-3 text-[11px] text-slate-400">Nota cartográfica: los polígonos incluidos en data.js son esquemáticos/aproximados y sirven para visualización, no para límites catastrales.</p>
+      </article>
+      <article class="panel p-5 xl:col-span-5"><div class="eyebrow">Recomendador</div><h2 class="section-title mt-1">Parroquias recomendadas</h2><p class="muted text-xs mt-1 mb-4">Ordenadas con una puntuación orientativa que considera valor por m², servicios, alcantarillado y topografía.</p><div id="recommendedList" class="space-y-3"></div></article>
+    </section>
+
+    <!-- 01. TENDENCIA CENTRAL Y DISPERSIÓN -->
+    <section id="estadistica" class="panel p-5 md:p-6 space-y-5">
+      <div>
+        <div class="eyebrow">01 · Estadística descriptiva</div>
+        <h2 class="section-title mt-1">Medidas de tendencia central y dispersión</h2>
+        <p class="muted text-sm mt-2">Análisis completo de posición y variabilidad para <strong>X = metraje (m²)</strong> y <strong>Y = valor económico total (USD)</strong>.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-2xl p-4 border border-teal-100 bg-teal-50/50"><div class="text-xs font-extrabold uppercase tracking-wider text-teal-800">Variable explicativa · X</div><div class="text-xl font-black mt-1">Metraje (m²)</div><p class="text-xs text-slate-600 mt-1">Tamaño o superficie del terreno.</p></div>
+        <div class="rounded-2xl p-4 border border-blue-100 bg-blue-50/50"><div class="text-xs font-extrabold uppercase tracking-wider text-blue-800">Variable respuesta · Y</div><div class="text-xl font-black mt-1">Valor económico (USD)</div><p class="text-xs text-slate-600 mt-1">Precio total registrado para cada terreno.</p></div>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <table class="stat-table">
+          <thead>
+            <tr>
+              <th>Medida estadística</th>
+              <th>X · Metraje (m²)</th>
+              <th>Y · Valor económico (USD)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="bg-slate-50/60"><td colspan="3" class="font-extrabold text-xs uppercase tracking-wider text-teal-800">Medidas de Tendencia Central</td></tr>
+            <tr><td><strong>Media aritmética</strong> <span class="muted">(x̄, ȳ)</span></td><td id="tcMeanX">—</td><td id="tcMeanY">—</td></tr>
+            <tr><td><strong>Mediana</strong> <span class="muted">(Me / Q₂)</span></td><td id="tcMedX">—</td><td id="tcMedY">—</td></tr>
+            <tr><td><strong>Moda</strong> <span class="muted">(Mo)</span></td><td id="tcModeX">—</td><td id="tcModeY">—</td></tr>
+            <tr class="bg-slate-50/60"><td colspan="3" class="font-extrabold text-xs uppercase tracking-wider text-blue-800">Medidas de Dispersión</td></tr>
+            <tr><td><strong>Rango</strong> <span class="muted">(máx. − mín.)</span></td><td id="dispRangeX">—</td><td id="dispRangeY">—</td></tr>
+            <tr><td><strong>Varianza muestral</strong> <span class="muted">(s²)</span></td><td id="dispVarX">—</td><td id="dispVarY">—</td></tr>
+            <tr><td><strong>Desviación estándar muestral</strong> <span class="muted">(s)</span></td><td id="dispSdX">—</td><td id="dispSdY">—</td></tr>
+            <tr><td><strong>Coeficiente de variación</strong> <span class="muted">(CV)</span></td><td id="dispCvX">—</td><td id="dispCvY">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-teal-100 bg-teal-50/20 p-4">
+          <div class="font-bold text-sm">Tendencia central · X (Metraje en m²)</div>
+          <p class="muted text-xs mt-1">Comparación visual entre Media, Mediana y Moda del tamaño de terrenos.</p>
+          <div class="chart-wrap short mt-2"><canvas id="tcXChart"></canvas></div>
+        </div>
+        <div class="rounded-2xl border border-blue-100 bg-blue-50/20 p-4">
+          <div class="font-bold text-sm">Tendencia central · Y (Valor económico en USD)</div>
+          <p class="muted text-xs mt-1">Comparación visual entre Media, Mediana y Moda del precio total.</p>
+          <div class="chart-wrap short mt-2"><canvas id="tcYChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        <div class="rounded-2xl border border-teal-100 bg-teal-50/20 p-4 space-y-3">
+          <div><div class="font-bold text-sm">Gráficos de dispersión de X · Metraje</div><p class="muted text-xs mt-1">Rango y desviación estándar en m²; varianza y CV por separado.</p></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="rounded-xl border border-slate-200 bg-white p-3"><div class="font-semibold text-xs">Rango y desviación estándar · m²</div><div class="chart-wrap mini mt-2"><canvas id="dispXRangeSdChart"></canvas></div></div>
+            <div class="rounded-xl border border-slate-200 bg-white p-3"><div class="font-semibold text-xs">Varianza muestral · m⁴</div><div class="chart-wrap mini mt-2"><canvas id="dispXVarianceChart"></canvas></div></div>
+            <div class="rounded-xl border border-slate-200 bg-white p-3 md:col-span-2"><div class="font-semibold text-xs">Coeficiente de variación · %</div><div class="chart-wrap mini mt-2"><canvas id="dispXCvChart"></canvas></div></div>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-blue-100 bg-blue-50/20 p-4 space-y-3">
+          <div><div class="font-bold text-sm">Gráficos de dispersión de Y · Valor económico</div><p class="muted text-xs mt-1">Rango y desviación estándar en USD; varianza y CV por separado.</p></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="rounded-xl border border-slate-200 bg-white p-3"><div class="font-semibold text-xs">Rango y desviación estándar · USD</div><div class="chart-wrap mini mt-2"><canvas id="dispYRangeSdChart"></canvas></div></div>
+            <div class="rounded-xl border border-slate-200 bg-white p-3"><div class="font-semibold text-xs">Varianza muestral · USD²</div><div class="chart-wrap mini mt-2"><canvas id="dispYVarianceChart"></canvas></div></div>
+            <div class="rounded-xl border border-slate-200 bg-white p-3 md:col-span-2"><div class="font-semibold text-xs">Coeficiente de variación · %</div><div class="chart-wrap mini mt-2"><canvas id="dispYCvChart"></canvas></div></div>
+          </div>
+        </div>
+      </div>
+      <p id="dispersionInterpret" class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">Calculando interpretación de la dispersión…</p>
+    </section>
+
+    <!-- 02. BOXPLOT, ASIMETRÍA DE PEARSON Y CURTOSIS -->
+    <section id="forma-boxplot" class="panel p-5 md:p-6 space-y-5">
+      <div>
+        <div class="eyebrow">02 · Distribución, posición relativa y forma</div>
+        <h2 class="section-title mt-1">Boxplot (Diagrama de Caja), Asimetría de Pearson y Curtosis</h2>
+        <p class="muted text-sm mt-1">Evaluación de cuartiles, valores atípicos (outliers), sesgo respecto a la media/mediana/moda y apuntamiento de la distribución.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-teal-200 bg-teal-50/30 p-4 space-y-3">
+          <div class="font-extrabold text-sm text-teal-900">Medidas de Forma · X (Metraje m²)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="rounded-xl bg-white border border-slate-200 p-3">
+              <div class="text-[10px] font-extrabold uppercase text-slate-500">Asimetría Pearson 1</div>
+              <div id="skewP1X" class="text-lg font-black mt-1 text-teal-800">—</div>
+              <div class="text-[11px] muted mt-0.5">(x̄ − Mo) / s</div>
+            </div>
+            <div class="rounded-xl bg-white border border-slate-200 p-3">
+              <div class="text-[10px] font-extrabold uppercase text-slate-500">Asimetría Pearson 2</div>
+              <div id="skewP2X" class="text-lg font-black mt-1 text-teal-800">—</div>
+              <div class="text-[11px] muted mt-0.5">3(x̄ − Me) / s</div>
+            </div>
+            <div class="rounded-xl bg-white border border-slate-200 p-3">
+              <div class="text-[10px] font-extrabold uppercase text-slate-500">Curtosis (Exceso)</div>
+              <div id="kurtX" class="text-lg font-black mt-1 text-teal-800">—</div>
+              <div id="kurtTypeX" class="text-[11px] font-bold text-teal-700 mt-0.5">—</div>
+            </div>
+          </div>
+          <p id="shapeTextX" class="text-xs text-slate-700 leading-relaxed bg-white/80 rounded-xl p-3 border border-teal-100">—</p>
+        </div>
+
+        <div class="rounded-2xl border border-blue-200 bg-blue-50/30 p-4 space-y-3">
+          <div class="font-extrabold text-sm text-blue-900">Medidas de Forma · Y (Valor USD)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="rounded-xl bg-white border border-slate-200 p-3">
+              <div class="text-[10px] font-extrabold uppercase text-slate-500">Asimetría Pearson 1</div>
+              <div id="skewP1Y" class="text-lg font-black mt-1 text-blue-800">—</div>
+              <div class="text-[11px] muted mt-0.5">(ȳ − Mo) / s</div>
+            </div>
+            <div class="rounded-xl bg-white border border-slate-200 p-3">
+              <div class="text-[10px] font-extrabold uppercase text-slate-500">Asimetría Pearson 2</div>
+              <div id="skewP2Y" class="text-lg font-black mt-1 text-blue-800">—</div>
+              <div class="text-[11px] muted mt-0.5">3(ȳ − Me) / s</div>
+            </div>
+            <div class="rounded-xl bg-white border border-slate-200 p-3">
+              <div class="text-[10px] font-extrabold uppercase text-slate-500">Curtosis (Exceso)</div>
+              <div id="kurtY" class="text-lg font-black mt-1 text-blue-800">—</div>
+              <div id="kurtTypeY" class="text-[11px] font-bold text-blue-700 mt-0.5">—</div>
+            </div>
+          </div>
+          <p id="shapeTextY" class="text-xs text-slate-700 leading-relaxed bg-white/80 rounded-xl p-3 border border-blue-100">—</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="rounded-2xl border border-slate-200 p-4">
+          <div class="font-bold text-sm">Histograma y Curva de Forma · X (Metraje)</div>
+          <p class="muted text-xs mt-1">Visualización de sesgo (Asimetría de Pearson) y concentración central (Curtosis) frente a la curva normal teórica.</p>
+          <div class="chart-wrap short mt-3"><canvas id="histXChart"></canvas></div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 p-4">
+          <div class="font-bold text-sm">Histograma y Curva de Forma · Y (Valor USD)</div>
+          <p class="muted text-xs mt-1">Visualización de sesgo (Asimetría de Pearson) y concentración central (Curtosis) frente a la curva normal teórica.</p>
+          <div class="chart-wrap short mt-3"><canvas id="histYChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="rounded-2xl border border-slate-200 p-4 overflow-hidden">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <div class="font-bold text-sm">Boxplot (Caja y Bigotes) · X Metraje (m²)</div>
+              <p class="muted text-xs mt-0.5">Caja (Q1–Q3), mediana, media (◆) y outliers (●) en escala adaptativa.</p>
+            </div>
+            <span id="boxSummaryX" class="tag bg-teal-50 text-teal-800">IQR: —</span>
+          </div>
+          <div class="chart-wrap box mt-3"><canvas id="boxplotXCanvas"></canvas></div>
+          <div id="boxMetricsX" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 mt-2 text-center text-[11px]"></div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 p-4 overflow-hidden">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <div class="font-bold text-sm">Boxplot (Caja y Bigotes) · Y Valor (USD)</div>
+              <p class="muted text-xs mt-0.5">Caja (Q1–Q3), mediana, media (◆) y outliers (●) en escala adaptativa.</p>
+            </div>
+            <span id="boxSummaryY" class="tag bg-blue-50 text-blue-800">IQR: —</span>
+          </div>
+          <div class="chart-wrap box mt-3"><canvas id="boxplotYCanvas"></canvas></div>
+          <div id="boxMetricsY" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 mt-2 text-center text-[11px]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03. ASOCIACIÓN Y MODELO PREDICTIVO -->
+    <section id="regresion" class="panel p-5 md:p-6 space-y-5">
+      <div><div class="eyebrow">03 · Asociación y modelo predictivo</div><h2 class="section-title mt-1">Covarianza, correlación y modelo predictivo (Regresión Lineal)</h2><p class="muted text-sm mt-1">Modelo ajustado con mínimos cuadrados: ŷ = θ₀ + θ₁X, donde la predicción corresponde al valor económico total en USD.</p></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <article class="rounded-xl border border-slate-200 bg-slate-50 p-4"><div class="eyebrow">Covarianza muestral · m² × USD</div><div id="statCov" class="metric mt-2">—</div><p class="text-xs muted mt-2" id="covInterpret">—</p></article>
+        <article class="rounded-xl border border-slate-200 bg-slate-50 p-4"><div class="eyebrow">Coef. Correlación Pearson (r)</div><div id="statR" class="metric mt-2">—</div><p class="text-xs muted mt-2" id="rInterpret">—</p></article>
+        <article class="rounded-xl border border-slate-200 bg-slate-50 p-4"><div class="eyebrow">Determinación (R²)</div><div id="statR2" class="metric mt-2">—</div><p class="text-xs muted mt-2" id="r2Interpret">—</p></article>
+        <article class="rounded-xl border border-slate-200 bg-slate-50 p-4"><div class="eyebrow">Error medio cuadrático</div><div id="statMSE" class="metric mt-2">—</div><p class="text-xs muted mt-2" id="rmseInterpret">MSE en USD²; RMSE en USD.</p></article>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="rounded-xl bg-slate-900 text-white p-4"><div class="text-xs uppercase tracking-widest text-teal-200 font-bold">Ecuación del modelo predictivo</div><div id="statEq" class="text-lg md:text-xl font-black mt-2 break-words">—</div></div>
+        <div class="rounded-xl border border-slate-200 p-4"><div class="eyebrow">Intercepto · θ₀</div><div id="statIntercept" class="metric mt-2">—</div><div class="muted text-xs mt-1">Valor estimado cuando X = 0.</div></div>
+        <div class="rounded-xl border border-slate-200 p-4"><div class="eyebrow">Pendiente · θ₁</div><div id="statSlope" class="metric mt-2">—</div><div class="muted text-xs mt-1">Cambio estimado en USD por cada m² adicional.</div></div>
+      </div>
+
+      <!-- CALCULADORA INTERACTIVA DEL MODELO PREDICTIVO -->
+      <div class="rounded-2xl border-2 border-teal-500/30 bg-gradient-to-r from-teal-50/70 to-blue-50/50 p-4 md:p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="max-w-md">
+            <div class="eyebrow">Simulador del modelo predictivo</div>
+            <div class="font-extrabold text-base mt-1">Predecir valor económico (ŷ) según metraje</div>
+            <p class="text-xs text-slate-600 mt-1">Desliza o escribe una superficie en m² para estimar su valor y ver el punto dorado moverse sobre la recta.</p>
+          </div>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 flex-1 justify-end">
+            <div class="w-full sm:w-64 space-y-1.5">
+              <div class="flex justify-between text-xs font-bold text-slate-700">
+                <label for="predictInputM2">Superficie (m²)</label>
+                <span id="predictRangeHint" class="text-[11px] text-teal-700">Mueve el deslizador</span>
+              </div>
+              <input id="predictSliderM2" type="range" min="50" max="10000" step="10" value="500" />
+              <input id="predictInputM2" type="number" min="1" step="10" placeholder="Ej: 500" class="control bg-white font-bold" />
+            </div>
+            <div class="rounded-xl bg-slate-900 text-white px-4 py-3 min-w-52 flex flex-col justify-center">
+              <div class="text-[10px] uppercase tracking-wider text-teal-300 font-bold">Valor estimado ŷ</div>
+              <div id="predictOutputVal" class="text-2xl font-black mt-0.5">—</div>
+              <div id="predictOutputPm2" class="text-[11px] text-slate-300">Equivale a — / m²</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="statPlainText" class="rounded-2xl border border-teal-100 bg-teal-50/60 p-4 text-sm leading-relaxed text-slate-700">Calculando resultados…</div>
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <div class="xl:col-span-8 rounded-2xl border border-slate-200 p-4"><div class="font-bold text-sm">Diagrama de dispersión, recta predictiva y punto simulado</div><p class="muted text-xs mt-1">X: metraje (m²) · Y: valor económico total (USD). Línea roja: modelo óptimo; punto dorado: predicción simulada.</p><div class="chart-wrap tall mt-3"><canvas id="scatterChart"></canvas></div></div>
+        <div class="xl:col-span-4 rounded-2xl border border-slate-200 p-4"><div class="font-bold text-sm">Valor promedio y mediana por parroquia</div><p class="muted text-xs mt-1">Indicador complementario de valor por m².</p><div class="chart-wrap tall mt-3"><canvas id="barChart"></canvas></div></div>
+      </div>
+    </section>
+
+    <!-- 04. MACHINE LEARNING INTERACTIVO -->
+    <section id="machine-learning" class="panel p-5 md:p-6 space-y-5 border-indigo-200/80">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div class="eyebrow text-indigo-700">04 · Inteligencia Artificial & Machine Learning</div>
+          <h2 class="section-title mt-1">Entrenamiento interactivo: Descenso del Gradiente y Validación Train / Test</h2>
+          <p class="muted text-sm mt-1">Observa en tiempo real cómo un algoritmo de Aprendizaje Automático divide los datos (Train / Test) y ajusta los pesos (θ₀, θ₁) época por época hasta minimizar el error.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnMlTrain" class="btn btn-indigo">▶ Entrenar modelo ML</button>
+          <button id="btnMlStep" class="btn btn-soft">+10 Épocas</button>
+          <button id="btnMlReset" class="btn btn-soft">Reiniciar pesos ↺</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-2xl bg-indigo-50/40 border border-indigo-100 p-4">
+        <div>
+          <div class="range-head text-indigo-950">
+            <label for="mlLr">Tasa de aprendizaje (α / Learning Rate)</label>
+            <output id="mlLrVal" class="text-indigo-700">0.08</output>
+          </div>
+          <input id="mlLr" type="range" min="0.005" max="0.25" step="0.005" value="0.08" class="mt-2" style="accent-color:#4f46e5" />
+          <p class="text-[11px] muted mt-1">Controla el tamaño de cada paso del algoritmo hacia el mínimo.</p>
+        </div>
+        <div>
+          <div class="range-head text-indigo-950">
+            <label for="mlEpochsMax">Épocas de entrenamiento (Epochs)</label>
+            <output id="mlEpochsMaxVal" class="text-indigo-700">120</output>
+          </div>
+          <input id="mlEpochsMax" type="range" min="30" max="300" step="10" value="120" class="mt-2" style="accent-color:#4f46e5" />
+          <p class="text-[11px] muted mt-1">Número de pasadas completas sobre el conjunto de entrenamiento.</p>
+        </div>
+        <div>
+          <div class="range-head text-indigo-950">
+            <label for="mlSplit">División Train / Test</label>
+            <output id="mlSplitVal" class="text-indigo-700">80% Train · 20% Test</output>
+          </div>
+          <input id="mlSplit" type="range" min="60" max="90" step="5" value="80" class="mt-2" style="accent-color:#4f46e5" />
+          <p class="text-[11px] muted mt-1">Porcentaje usado para aprender vs. evaluar generalización.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="rounded-xl border border-indigo-100 bg-white p-4">
+          <div class="eyebrow text-indigo-600">Progreso · Época</div>
+          <div id="mlEpochNow" class="metric mt-1 text-indigo-950">0 / 120</div>
+          <div id="mlStatusBadge" class="text-[11px] font-bold text-indigo-600 mt-1">Listo para entrenar</div>
+        </div>
+        <div class="rounded-xl border border-indigo-100 bg-white p-4">
+          <div class="eyebrow text-indigo-600">Error Train (RMSE)</div>
+          <div id="mlTrainRmse" class="metric mt-1 text-slate-900">—</div>
+          <div class="text-[11px] muted mt-1">Error en datos aprendidos</div>
+        </div>
+        <div class="rounded-xl border border-indigo-100 bg-white p-4">
+          <div class="eyebrow text-indigo-600">Error Test (RMSE)</div>
+          <div id="mlTestRmse" class="metric mt-1 text-slate-900">—</div>
+          <div class="text-[11px] muted mt-1">Error en datos no vistos</div>
+        </div>
+        <div class="rounded-xl bg-indigo-950 text-white p-4">
+          <div class="text-[10px] uppercase tracking-widest text-indigo-300 font-bold">Modelo ML Aprendido</div>
+          <div id="mlLearnedEq" class="text-sm md:text-base font-black mt-1.5 break-words">ŷ = 0 + 0X</div>
+          <div class="text-[11px] text-indigo-200 mt-1">Converge hacia OLS</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <div class="xl:col-span-6 rounded-2xl border border-slate-200 p-4">
+          <div class="font-bold text-sm">Curva de Aprendizaje (Loss / Función de Pérdida por Época)</div>
+          <p class="muted text-xs mt-1">Muestra cómo cae el error RMSE en <strong>Train (azul)</strong> y <strong>Test (naranja)</strong> a medida que el algoritmo aprende.</p>
+          <div class="chart-wrap short mt-3"><canvas id="mlLossChart"></canvas></div>
+        </div>
+        <div class="xl:col-span-6 rounded-2xl border border-slate-200 p-4">
+          <div class="font-bold text-sm">Ajuste Train vs. Test en Tiempo Real</div>
+          <p class="muted text-xs mt-1">Puntos azules: entrenamiento · Puntos naranjas: prueba · Línea índigo: recta ML actual.</p>
+          <div class="chart-wrap short mt-3"><canvas id="mlFitChart"></canvas></div>
+        </div>
+      </div>
+      <p id="mlExplainText" class="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 text-sm leading-relaxed text-slate-700">Pulsa <strong>▶ Entrenar modelo ML</strong> para ver cómo el Descenso del Gradiente parte desde cero y aprende automáticamente la relación entre metraje y precio.</p>
+    </section>
+
+    <!-- 05. FUNCIÓN DE COSTO -->
+    <section id="costo" class="panel p-5 md:p-6 space-y-5">
+      <div class="flex flex-wrap items-start justify-between gap-3"><div><div class="eyebrow">05 · Optimización manual</div><h2 class="section-title mt-1">Función de costo J(θ₀, θ₁)</h2><p class="muted text-sm mt-1">Modifica el intercepto y la pendiente manualmente. La recta y el EMC se recalculan en tiempo real.</p></div><button id="btnOptimal" class="btn btn-primary">Encontrar θ₀ y θ₁ óptimos ✦</button></div>
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <div class="xl:col-span-5 space-y-4">
+          <div class="rounded-2xl border border-slate-200 p-4"><div class="range-head"><label for="theta0">Intercepto θ₀ (USD)</label><output id="theta0Value">—</output></div><input id="theta0" type="range" min="-1000000" max="2000000" step="1000" value="0" class="mt-4"/><div class="flex justify-between text-[11px] muted"><span id="theta0Min">—</span><span id="theta0Max">—</span></div></div>
+          <div class="rounded-2xl border border-slate-200 p-4"><div class="range-head"><label for="theta1">Pendiente θ₁ (USD por m²)</label><output id="theta1Value">—</output></div><input id="theta1" type="range" min="-100" max="100" step="0.1" value="0" class="mt-4"/><div class="flex justify-between text-[11px] muted"><span id="theta1Min">—</span><span id="theta1Max">—</span></div></div>
+          <div class="rounded-2xl p-5 text-white" style="background:linear-gradient(135deg,#10283b,#087f6e)"><div class="text-xs font-bold uppercase tracking-widest text-teal-100">Costo actual · EMC</div><div id="costCurrent" class="text-2xl md:text-3xl font-black mt-2">—</div><div id="costCurrentFormula" class="text-xs text-teal-50 mt-2 break-words">J(θ₀, θ₁) = (1/n) Σ (yᵢ − ŷᵢ)²</div><div class="mt-4 pt-3 border-t border-white/20 grid grid-cols-2 gap-3"><div><div class="text-[11px] text-teal-100">Costo mínimo</div><div id="costOptimal" class="font-extrabold">—</div></div><div><div class="text-[11px] text-teal-100">RMSE actual</div><div id="costRmse" class="font-extrabold">—</div></div></div></div>
+          <div id="costHint" class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">Mueve los controles para observar cómo cambia el error. El mínimo global se obtiene con los coeficientes de mínimos cuadrados.</div>
+        </div>
+        <div class="xl:col-span-7 space-y-4">
+          <div class="rounded-2xl border border-slate-200 p-4"><div class="font-bold text-sm">Costo al variar θ₀</div><p class="muted text-xs mt-1">Se mantiene θ₁ en su valor óptimo para observar el mínimo respecto al intercepto.</p><div class="chart-wrap short mt-2"><canvas id="costTheta0Chart"></canvas></div></div>
+          <div class="rounded-2xl border border-slate-200 p-4"><div class="font-bold text-sm">Costo al variar θ₁</div><p class="muted text-xs mt-1">Se mantiene θ₀ en su valor óptimo para observar el mínimo respecto a la pendiente.</p><div class="chart-wrap short mt-2"><canvas id="costTheta1Chart"></canvas></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06. RESIDUOS -->
+    <section id="residuos" class="panel p-5 md:p-6 space-y-4">
+      <div><div class="eyebrow">06 · Diagnóstico del modelo</div><h2 class="section-title mt-1">Visualización y análisis de residuos</h2><p class="muted text-sm mt-1">Cada residuo es eᵢ = yᵢ − ŷᵢ, es decir, valor observado menos valor estimado por la regresión óptima.</p></div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="rounded-xl border border-slate-200 p-4"><div class="eyebrow">Residuo mínimo</div><div id="resMin" class="metric mt-2">—</div></div>
+        <div class="rounded-xl border border-slate-200 p-4"><div class="eyebrow">Residuo máximo</div><div id="resMax" class="metric mt-2">—</div></div>
+        <div class="rounded-xl border border-slate-200 p-4"><div class="eyebrow">Error típico · RMSE</div><div id="resRmse" class="metric mt-2">—</div></div>
+      </div>
+      <div class="rounded-2xl border border-slate-200 p-4"><div class="font-bold text-sm">Gráfico de residuos frente al valor estimado</div><p class="muted text-xs mt-1">La línea horizontal representa residuo cero.</p><div class="chart-wrap tall mt-3"><canvas id="residualChart"></canvas></div></div>
+      <div id="residualInterpret" class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed">—</div>
+    </section>
+
+    <!-- 07. CONCLUSIONES AUTOMÁTICAS DETALLADAS -->
+    <section id="conclusiones-sec" class="panel p-5 md:p-6">
+      <div class="eyebrow">07 · Síntesis e interpretación estadística</div>
+      <h2 class="section-title mt-1">Conclusiones estadísticas automáticas</h2>
+      <p class="muted text-xs mt-1">Interpretación redactada dinámicamente según correlación de Pearson, dirección de colas (asimetría), curtosis, dispersión y predicción de los terrenos visibles.</p>
+      <div id="conclusions" class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- CATÁLOGO -->
+    <section class="panel p-5 md:p-6"><div class="flex flex-wrap justify-between items-end gap-3 mb-4"><div><div class="eyebrow">Catálogo</div><h2 class="section-title mt-1">Terrenos disponibles</h2><p id="listSubtitle" class="muted text-xs mt-1">Resultados según los filtros activos.</p></div><div class="text-xs text-slate-500">Se muestran hasta 60 tarjetas por página de resultados.</div></div><div id="terrenosGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div></section>
+
+    <footer class="text-center text-xs text-slate-400 pb-5">Dashboard académico · Estadística Descriptiva, Regresión Lineal, Machine Learning y Copiloto IA.</footer>
+  </main>
+
+  <!-- BOTÓN FLOTANTE Y VENTANA DEL ASISTENTE DE IA -->
+  <button id="aiFab" type="button" aria-label="Abrir Asistente IA">
+    <span class="inline-flex h-2.5 w-2.5 rounded-full bg-teal-300 animate-ping"></span>
+    <span>✦ Asistente IA</span>
+  </button>
+
+  <aside id="aiDrawer" aria-label="Copiloto de Inteligencia Artificial">
+    <div class="px-4 py-3.5 text-white flex items-center justify-between" style="background:linear-gradient(120deg,#0f172a,#087f6e)">
+      <div>
+        <div class="font-black text-sm flex items-center gap-1.5">✦ Copiloto IA · Azuay Analytics</div>
+        <div class="text-[11px] text-teal-100">Filtra, predice, entrena ML y explica estadísticas</div>
+      </div>
+      <button id="aiClose" type="button" class="rounded-lg bg-white/15 hover:bg-white/25 px-2.5 py-1 text-xs font-bold cursor-pointer">✕</button>
+    </div>
+
+    <div id="aiMessages" class="flex-1 p-3.5 overflow-y-auto flex flex-col gap-3 bg-slate-50/70"></div>
+
+    <!-- ACCIONES RÁPIDAS DEL ASISTENTE -->
+    <div class="px-3 py-2 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto">
+      <button type="button" class="ai-quick-btn" data-prompt="Resume todo el análisis actual">📊 Resumir todo</button>
+      <button type="button" class="ai-quick-btn" data-prompt="Entrena el modelo de Machine Learning">🤖 Entrenar ML</button>
+      <button type="button" class="ai-quick-btn" data-prompt="Filtra terrenos urbanos con servicios">🏙️ Urbanos + Servicios</button>
+      <button type="button" class="ai-quick-btn" data-prompt="¿Cuál es la parroquia más barata por m²?">💰 Mejor precio/m²</button>
+      <button type="button" class="ai-quick-btn" data-prompt="Predice el precio de un terreno de 800 m²">📐 Predecir 800 m²</button>
+      <button type="button" class="ai-quick-btn" data-prompt="Reinicia todos los filtros">↺ Ver todos</button>
+    </div>
+
+    <form id="aiForm" class="p-3 bg-white border-t border-slate-200 flex gap-2">
+      <input id="aiInput" type="text" placeholder="Ej: Filtra Baños plano o ¿cómo es la asimetría?" class="control text-xs" autocomplete="off" />
+      <button type="submit" class="btn btn-primary px-3.5 py-2 text-xs">Enviar</button>
+    </form>
+  </aside>
+
+  <script src="data.js"></script>
+  <script>
+  (() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const money = n => Number.isFinite(n) ? new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n) : '—';
+    const number = (n,d=2) => Number.isFinite(n) ? new Intl.NumberFormat('es-EC',{minimumFractionDigits:d,maximumFractionDigits:d}).format(n) : '—';
+    const compact = n => Number.isFinite(n) ? new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(n) : '—';
+    const pct = n => Number.isFinite(n) ? `${number(n,2)}%` : '—';
+    const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const normStr = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const mean = a => a.length ? a.reduce((s,v)=>s+v,0)/a.length : NaN;
+    const median = a => { if(!a.length)return NaN; const s=[...a].sort((x,y)=>x-y),m=Math.floor(s.length/2); return s.length%2?s[m]:(s[m-1]+s[m])/2; };
+    const quantile = (sorted, q) => {
+      if (!sorted.length) return NaN;
+      const pos = (sorted.length - 1) * q;
+      const base = Math.floor(pos);
+      const rest = pos - base;
+      return sorted[base + 1] !== undefined ? sorted[base] + rest * (sorted[base + 1] - sorted[base]) : sorted[base];
+    };
+    const safeUrl = s => { try { const u=new URL(s); return ['http:','https:'].includes(u.protocol)?u.href:'https://www.plusvalia.com'; } catch { return 'https://www.plusvalia.com'; } };
+
+    if (typeof TERRENOS === 'undefined' || typeof PARROQUIAS_GEOJSON === 'undefined' || !Array.isArray(TERRENOS) || !Array.isArray(PARROQUIAS_GEOJSON.features)) {
+      document.querySelector('main').innerHTML='<div class="panel p-8"><h2 class="text-xl font-black text-red-700">No se pudo cargar data.js</h2><p class="mt-2 text-sm text-slate-600">Guarda <strong>index.html</strong> y <strong>data.js</strong> en la misma carpeta y recarga con Ctrl + F5.</p></div>'; return;
+    }
+    $('headerCount').textContent=TERRENOS.length.toLocaleString('es-EC');
+
+    const colorMap={}; PARROQUIAS_GEOJSON.features.forEach(f=>colorMap[f.properties.nombre]=f.properties.color||'#0d9488');
+    const names=[...new Set(TERRENOS.map(t=>t.parr))].sort((a,b)=>a.localeCompare(b,'es'));
+    names.forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=p;$('fParroquia').appendChild(o);});
+    const filterIds=['fParroquia','fZona','fTopo','fAlc','fServ','fMaxVal','fMinM2','fOrden'];
+    let charts={},map=null,geoLayer=null,regCurrent=null,filteredCurrent=[],manualTheta0=NaN,manualTheta1=NaN;
+
+    let mlState = {
+      timer: null, epoch: 0, w0: 0, w1: 0, theta0: 0, theta1: 0,
+      trainPts: [], testPts: [], mx: 0, sx: 1, my: 0, sy: 1,
+      historyEpoch: [], historyTrainLoss: [], historyTestLoss: []
+    };
+
+    function getFiltered(ignoreParish=false){
+      const parish=$('fParroquia').value,zone=$('fZona').value,topo=$('fTopo').value,alc=$('fAlc').value,serv=$('fServ').value;
+      const max=Number($('fMaxVal').value),min=Number($('fMinM2').value);
+      return TERRENOS.filter(t=>Number.isFinite(+t.m2)&&Number.isFinite(+t.val)&&+t.m2>0&&+t.val>0)
+        .filter(t=>(ignoreParish||parish==='Todas'||t.parr===parish)&&(zone==='Todas'||t.zona===zone)&&(topo==='Todas'||t.topo===topo)&&(alc==='Todos'||t.alc===alc)&&(serv==='Todos'||t.serv===serv)&&(!($('fMaxVal').value.trim())||!Number.isFinite(max)||max<=0||+t.val<=max)&&(!($('fMinM2').value.trim())||!Number.isFinite(min)||min<=0||+t.m2>=min));
+    }
+
+    function describeFilters(){
+      const labels=[];
+      if($('fParroquia').value!=='Todas')labels.push($('fParroquia').value);
+      if($('fZona').value!=='Todas')labels.push($('fZona').value);
+      if($('fTopo').value!=='Todas')labels.push($('fTopo').value);
+      if($('fAlc').value!=='Todos')labels.push(`Alcantarillado: ${$('fAlc').value==='Si'?'sí':'no'}`);
+      if($('fServ').value!=='Todos')labels.push(`Servicios: ${$('fServ').value==='Si'?'sí':'no'}`);
+      if($('fMaxVal').value)labels.push(`Máx. ${money(+$('fMaxVal').value)}`);
+      if($('fMinM2').value)labels.push(`Desde ${number(+$('fMinM2').value,0)} m²`);
+      $('activeFilters').textContent=labels.length?labels.join(' · '):'Sin filtros adicionales';
+    }
+
+    function fullStats(a){
+      const n=a.length;
+      if(!n) return null;
+      const sorted=[...a].sort((x,y)=>x-y);
+      const avg=mean(sorted), med=median(sorted), min=sorted[0], max=sorted[n-1];
+
+      const freq=new Map();
+      sorted.forEach(v => freq.set(v, (freq.get(v)||0)+1));
+      let maxF=0, modes=[];
+      freq.forEach((c,v) => { if(c>maxF){maxF=c;modes=[v];} else if(c===maxF){modes.push(v);} });
+      let modeVal = NaN, modeLabel = 'Amodal';
+      if(maxF > 1){
+        modeVal = mean(modes);
+        modeLabel = modes.length === 1 ? `${number(modes[0],2)} (f=${maxF})` : `${number(modeVal,2)} (multimodal)`;
+      } else {
+        const k = Math.max(1, Math.round(1 + 3.322 * Math.log10(n)));
+        const w = (max - min) / k || 1;
+        let bestBin = 0, bestCount = 0;
+        for(let i=0; i<k; i++){
+          const lo = min + i*w, hi = i===k-1 ? max+1e-9 : min + (i+1)*w;
+          const cnt = sorted.filter(v => v >= lo && v < hi).length;
+          if(cnt > bestCount){ bestCount = cnt; bestBin = i; }
+        }
+        modeVal = min + (bestBin + 0.5)*w;
+        modeLabel = `${number(modeVal,2)} (intervalo modal)`;
+      }
+
+      const variance = n>1 ? sorted.reduce((s,v)=>s+(v-avg)**2,0)/(n-1) : NaN;
+      const sd = Math.sqrt(variance);
+      const cv = avg!==0 ? (sd/Math.abs(avg))*100 : NaN;
+
+      const q1 = quantile(sorted, 0.25), q3 = quantile(sorted, 0.75), iqr = q3 - q1;
+      const lowerFence = q1 - 1.5 * iqr, upperFence = q3 + 1.5 * iqr;
+      const inliers = sorted.filter(v => v >= lowerFence && v <= upperFence);
+      const outliers = sorted.filter(v => v < lowerFence || v > upperFence);
+      const whiskerLow = inliers.length ? inliers[0] : min;
+      const whiskerHigh = inliers.length ? inliers[inliers.length-1] : max;
+
+      const pearsonSkew1 = (Number.isFinite(sd) && sd > 0 && Number.isFinite(modeVal)) ? (avg - modeVal) / sd : NaN;
+      const pearsonSkew2 = (Number.isFinite(sd) && sd > 0) ? (3 * (avg - med)) / sd : NaN;
+
+      let kurtosis = NaN;
+      if(n >= 4 && sd > 0){
+        const m4 = sorted.reduce((s,v) => s + ((v - avg)/sd)**4, 0);
+        kurtosis = ((n*(n+1))/((n-1)*(n-2)*(n-3))) * m4 - (3*((n-1)**2))/((n-2)*(n-3));
+      }
+
+      return {
+        n, min, max, mean:avg, median:med, modeVal, modeLabel,
+        range:max-min, variance, sd, cv,
+        q1, q3, iqr, whiskerLow, whiskerHigh, outliers,
+        pearsonSkew1, pearsonSkew2, kurtosis, sorted
+      };
+    }
+
+    function calculate(data){
+      const n=data.length;if(n<2)return null;
+      const xs=data.map(t=>+t.m2),ys=data.map(t=>+t.val),mx=mean(xs),my=mean(ys);
+      let sxx=0,syy=0,sxy=0;for(let i=0;i<n;i++){const dx=xs[i]-mx,dy=ys[i]-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy;}
+      if(sxx===0)return null;
+      const slope=sxy/sxx,intercept=my-slope*mx,r=syy===0?NaN:sxy/Math.sqrt(sxx*syy),predictions=[],residuals=[];
+      let sse=0,resMin=Infinity,resMax=-Infinity;
+      for(let i=0;i<n;i++){const fitted=intercept+slope*xs[i],res=ys[i]-fitted;predictions.push(fitted);residuals.push(res);sse+=res*res;resMin=Math.min(resMin,res);resMax=Math.max(resMax,res);}
+      const mse=sse/n,rmse=Math.sqrt(mse),r2=syy===0?NaN:Math.max(0,Math.min(1,1-sse/syy)),covariance=sxy/(n-1);
+      return{n,mx,my,sxx,syy,sxy,covariance,slope,intercept,r,r2,sse,mse,rmse,resMin,resMax,predictions,residuals,statX:fullStats(xs),statY:fullStats(ys)};
+    }
+
+    function updateKpis(data){
+      $('kpiCount').textContent=data.length.toLocaleString('es-EC');
+      $('kpiTotalSub').textContent=`de ${TERRENOS.length} terrenos registrados`;
+      if(!data.length){['kpiAvgVal','kpiAvgM2','kpiAvgPm2','kpiMedVal','kpiMedM2','kpiMedPm2'].forEach(id=>$(id).textContent='—');return;}
+      const vals=data.map(t=>+t.val),m2s=data.map(t=>+t.m2),pm2=data.map(t=>+t.val/+t.m2);
+      $('kpiAvgVal').textContent=money(mean(vals));$('kpiMedVal').textContent=`Mediana: ${money(median(vals))}`;
+      $('kpiAvgM2').textContent=`${number(mean(m2s),0)} m²`;$('kpiMedM2').textContent=`Mediana: ${number(median(m2s),0)} m²`;
+      $('kpiAvgPm2').textContent=`$${number(mean(pm2))}`;$('kpiMedPm2').textContent=`Mediana: $${number(median(pm2))}`;
+    }
+
+    function destroyChart(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
+    function createChart(id,config){destroyChart(id);if(typeof Chart==='undefined')return;charts[id]=new Chart($(id),config);}
+
+    function updateDispersionAndCentral(data){
+      const chartIds=['tcXChart','tcYChart','dispXRangeSdChart','dispXVarianceChart','dispXCvChart','dispYRangeSdChart','dispYVarianceChart','dispYCvChart'];
+      if(!data.length){
+        ['tcMeanX','tcMeanY','tcMedX','tcMedY','tcModeX','tcModeY','dispRangeX','dispRangeY','dispVarX','dispVarY','dispSdX','dispSdY','dispCvX','dispCvY'].forEach(id=>$(id).textContent='—');
+        chartIds.forEach(destroyChart);
+        $('dispersionInterpret').textContent='No hay terrenos para calcular medidas estadísticas.';
+        return;
+      }
+      const x=fullStats(data.map(t=>+t.m2)), y=fullStats(data.map(t=>+t.val));
+
+      $('tcMeanX').textContent=`${number(x.mean,2)} m²`; $('tcMeanY').textContent=money(y.mean);
+      $('tcMedX').textContent=`${number(x.median,2)} m²`; $('tcMedY').textContent=money(y.median);
+      $('tcModeX').textContent=`${x.modeLabel} m²`; $('tcModeY').textContent=`$${x.modeLabel}`;
+
+      $('dispRangeX').textContent=`${number(x.range,2)} m²`; $('dispRangeY').textContent=money(y.range);
+      $('dispVarX').textContent=Number.isFinite(x.variance)?`${number(x.variance,2)} m⁴`:'N/D';
+      $('dispVarY').textContent=Number.isFinite(y.variance)?`${compact(y.variance)} USD²`:'N/D';
+      $('dispSdX').textContent=Number.isFinite(x.sd)?`${number(x.sd,2)} m²`:'N/D';
+      $('dispSdY').textContent=Number.isFinite(y.sd)?money(y.sd):'N/D';
+      $('dispCvX').textContent=pct(x.cv); $('dispCvY').textContent=pct(y.cv);
+
+      createChart('tcXChart',{type:'bar',data:{labels:['Media','Mediana','Moda'],datasets:[{data:[x.mean,x.median,x.modeVal],backgroundColor:['#0f766e','#14b8a6','#5eead4'],borderRadius:8,barThickness:34}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${number(c.raw,2)} m²`}}},scales:{y:{beginAtZero:true,title:{display:true,text:'Superficie (m²)'},ticks:{callback:v=>compact(+v)}}}}});
+      createChart('tcYChart',{type:'bar',data:{labels:['Media','Mediana','Moda'],datasets:[{data:[y.mean,y.median,y.modeVal],backgroundColor:['#1d4ed8','#3b82f6','#93c5fd'],borderRadius:8,barThickness:34}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${money(c.raw)}`}}},scales:{y:{beginAtZero:true,title:{display:true,text:'Valor (USD)'},ticks:{callback:v=>'$'+compact(+v)}}}}});
+
+      if(data.length<2){chartIds.slice(2).forEach(destroyChart);$('dispersionInterpret').textContent='Se necesitan al menos dos terrenos para varianza y desviación estándar.';return;}
+
+      const make=(id,labels,values,unit,color)=>createChart(id,{type:'bar',data:{labels,datasets:[{data:values.map(v=>Number.isFinite(v)?v:null),backgroundColor:color,borderRadius:7,barThickness:26}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${number(c.raw,2)} ${unit}`}}},scales:{x:{beginAtZero:true,title:{display:true,text:unit},ticks:{callback:v=>compact(+v)}},y:{grid:{display:false}}}}});
+      make('dispXRangeSdChart',['Rango','Desv. estándar'],[x.range,x.sd],'m²',['#0f766e','#5eead4']);
+      make('dispXVarianceChart',['Varianza'],[x.variance],'m⁴','#14b8a6');make('dispXCvChart',['CV'],[x.cv],'%','#99f6e4');
+      make('dispYRangeSdChart',['Rango','Desv. estándar'],[y.range,y.sd],'USD',['#1d4ed8','#93c5fd']);
+      make('dispYVarianceChart',['Varianza'],[y.variance],'USD²','#3b82f6');make('dispYCvChart',['CV'],[y.cv],'%','#bfdbfe');
+
+      const more=x.cv>y.cv?'el metraje (X)':y.cv>x.cv?'el valor económico (Y)':'ambas variables por igual';
+      const relPosX = x.mean > x.median ? 'la media supera a la mediana, lo que evidencia que existen terrenos muy grandes que jalan el promedio hacia arriba' : x.mean < x.median ? 'la media es menor que la mediana, indicando influencia de terrenos pequeños' : 'la media y la mediana coinciden, mostrando equilibrio central';
+      $('dispersionInterpret').innerHTML=`<strong>Conclusión de Tendencia Central y Dispersión:</strong> El metraje promedio es de <strong>${number(x.mean,2)} m²</strong> frente a una mediana de <strong>${number(x.median,2)} m²</strong> (${relPosX}). En variabilidad relativa, X tiene un CV de <strong>${pct(x.cv)}</strong> y Y un CV de <strong>${pct(y.cv)}</strong>, por lo que <strong>${more}</strong> presenta mayor heterogeneidad respecto a su media.`;
+    }
+
+    function drawCustomBoxplot(canvasId, metricsId, stats, colorHex, formatter) {
+      const canvas = $(canvasId), metricsBox = $(metricsId);
+      if (!canvas) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const W = canvas.parentElement.clientWidth || 400;
+      const H = canvas.parentElement.clientHeight || 150;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      if (!stats || stats.n < 2) {
+        ctx.fillStyle = '#64748b'; ctx.font = '12px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Datos insuficientes para Boxplot', W / 2, H / 2);
+        if (metricsBox) metricsBox.innerHTML = '';
+        return;
+      }
+
+      if (metricsBox) {
+        const items = [
+          ['Mín', formatter(stats.min)], ['Q1 (25%)', formatter(stats.q1)], ['Mediana', formatter(stats.median)],
+          ['Media ◆', formatter(stats.mean)], ['Q3 (75%)', formatter(stats.q3)], ['Máx', formatter(stats.max)]
+        ];
+        metricsBox.innerHTML = items.map(([k, v]) =>
+          `<div class="rounded-lg bg-slate-50 border border-slate-200/80 px-1.5 py-1.5">
+            <div class="text-[9px] uppercase font-bold text-slate-400">${k}</div>
+            <div class="font-extrabold text-slate-800 truncate">${v}</div>
+          </div>`
+        ).join('');
+      }
+
+      const padL = 24, padR = 24, axisY = H - 28, boxY = 30, boxH = 46, plotW = W - padL - padR;
+      const useLog = stats.min > 0 && (stats.max / Math.max(stats.q3, 1)) > 8;
+      const mapVal = v => useLog ? Math.log10(Math.max(v, 1e-6)) : v;
+      const minV = mapVal(stats.min), maxV = mapVal(stats.max), span = (maxV - minV) || 1;
+      const toX = v => padL + ((mapVal(v) - minV) / span) * plotW;
+
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL, axisY); ctx.lineTo(W - padR, axisY); ctx.stroke();
+
+      const axisTicks = [{ val: stats.min, align: 'left' }, { val: stats.median, align: 'center' }, { val: stats.max, align: 'right' }];
+      ctx.font = '10px Inter, sans-serif'; ctx.fillStyle = '#64748b';
+      axisTicks.forEach(t => {
+        const x = toX(t.val);
+        ctx.beginPath(); ctx.moveTo(x, axisY - 4); ctx.lineTo(x, axisY + 4); ctx.stroke();
+        ctx.textAlign = t.align; ctx.fillText(formatter(t.val), x, axisY + 15);
+      });
+
+      const xWLow = toX(stats.whiskerLow), xQ1 = toX(stats.q1), xMed = toX(stats.median), xQ3 = toX(stats.q3), xWHigh = toX(stats.whiskerHigh);
+      const midY = boxY + boxH / 2;
+
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(xWLow, midY); ctx.lineTo(xQ1, midY);
+      ctx.moveTo(xQ3, midY); ctx.lineTo(xWHigh, midY);
+      ctx.moveTo(xWLow, midY - 12); ctx.lineTo(xWLow, midY + 12);
+      ctx.moveTo(xWHigh, midY - 12); ctx.lineTo(xWHigh, midY + 12);
+      ctx.stroke();
+
+      const boxWidth = Math.max(6, xQ3 - xQ1);
+      ctx.fillStyle = colorHex + '28'; ctx.strokeStyle = colorHex; ctx.lineWidth = 2.5;
+      ctx.fillRect(xQ1, boxY, boxWidth, boxH); ctx.strokeRect(xQ1, boxY, boxWidth, boxH);
+
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(xMed, boxY); ctx.lineTo(xMed, boxY + boxH); ctx.stroke();
+
+      ctx.fillStyle = '#334155'; ctx.font = 'bold 10px Inter, sans-serif';
+      ctx.textAlign = 'right'; ctx.fillText('Q1', Math.max(padL + 14, xQ1 - 4), boxY - 6);
+      ctx.textAlign = 'left'; ctx.fillText('Q3', Math.min(W - padR - 14, xQ3 + 4), boxY - 6);
+
+      stats.outliers.forEach(o => {
+        const ox = toX(o);
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.85)';
+        ctx.beginPath(); ctx.arc(ox, midY, 3.8, 0, Math.PI * 2); ctx.fill();
+      });
+
+      const xMean = toX(stats.mean);
+      ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(xMean, midY - 6); ctx.lineTo(xMean + 6, midY); ctx.lineTo(xMean, midY + 6); ctx.lineTo(xMean - 6, midY);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+
+    function updateShapeAndBoxplots(data){
+      if(!data.length){
+        ['skewP1X','skewP2X','kurtX','kurtTypeX','skewP1Y','skewP2Y','kurtY','kurtTypeY'].forEach(id=>$(id).textContent='—');
+        destroyChart('histXChart'); destroyChart('histYChart');
+        drawCustomBoxplot('boxplotXCanvas', 'boxMetricsX', null, '#0d9488', v => compact(v)+' m²');
+        drawCustomBoxplot('boxplotYCanvas', 'boxMetricsY', null, '#2563eb', v => '$'+compact(v));
+        return;
+      }
+      const x = fullStats(data.map(t=>+t.m2));
+      const y = fullStats(data.map(t=>+t.val));
+
+      const explainPearsonSkew = (s2, s1, varLabel) => {
+        if (!Number.isFinite(s2)) return 'No hay datos suficientes para evaluar la asimetría.';
+        const valStr = number(s2, 3);
+        const s1Str = Number.isFinite(s1) ? ` (y As₁ = ${number(s1, 3)})` : '';
+        if (s2 > 0.15) {
+          return `El coeficiente de asimetría de Pearson es <strong>${valStr}</strong>${s1Str} y es <strong>positivo</strong>, lo que indica que la distribución tiende hacia una <strong>cola positiva (alargada hacia la derecha)</strong>: la mayoría de terrenos se concentran en ${varLabel} bajos o moderados, mientras que propiedades atípicamente altas arrastran la media por encima de la mediana.`;
+        } else if (s2 < -0.15) {
+          return `El coeficiente de asimetría de Pearson es <strong>${valStr}</strong>${s1Str} y es <strong>negativo</strong>, lo que indica que la distribución tiende hacia una <strong>cola negativa (alargada hacia la izquierda)</strong>: predominan terrenos con ${varLabel} elevados y unos pocos registros muy bajos reducen el promedio.`;
+        } else {
+          return `El coeficiente de asimetría de Pearson es <strong>${valStr}</strong>${s1Str} (cercano a cero), lo que indica que la distribución es <strong>aproximadamente simétrica</strong>: los datos se reparten equilibradamente a ambos lados de la media sin colas pronunciadas.`;
+        }
+      };
+
+      const describeKurt = k => !Number.isFinite(k) ? 'N/D' : k > 0.2 ? 'Leptocúrtica (picuda)' : k < -0.2 ? 'Platicúrtica (aplanada)' : 'Mesocúrtica (normal)';
+      const explainKurt = k => {
+        if (!Number.isFinite(k)) return '';
+        if (k > 0.2) return `Su curtosis de <strong>${number(k, 2)}</strong> (> 0) confirma una forma <strong>leptocúrtica</strong>, con alta concentración alrededor del centro y colas pesadas.`;
+        if (k < -0.2) return `Su curtosis de <strong>${number(k, 2)}</strong> (< 0) indica una forma <strong>platicúrtica</strong>, más achatada y dispersa que una campana normal.`;
+        return `Su curtosis de <strong>${number(k, 2)}</strong> (≈ 0) indica una forma <strong>mesocúrtica</strong>, similar a la distribución normal.`;
+      };
+
+      $('skewP1X').textContent = Number.isFinite(x.pearsonSkew1) ? number(x.pearsonSkew1, 3) : '—';
+      $('skewP2X').textContent = Number.isFinite(x.pearsonSkew2) ? number(x.pearsonSkew2, 3) : '—';
+      $('kurtX').textContent = Number.isFinite(x.kurtosis) ? number(x.kurtosis, 3) : '—';
+      $('kurtTypeX').textContent = describeKurt(x.kurtosis);
+      $('shapeTextX').innerHTML = `${explainPearsonSkew(x.pearsonSkew2, x.pearsonSkew1, 'metrajes')} ${explainKurt(x.kurtosis)} Outliers detectados: <strong>${x.outliers.length}</strong>.`;
+
+      $('skewP1Y').textContent = Number.isFinite(y.pearsonSkew1) ? number(y.pearsonSkew1, 3) : '—';
+      $('skewP2Y').textContent = Number.isFinite(y.pearsonSkew2) ? number(y.pearsonSkew2, 3) : '—';
+      $('kurtY').textContent = Number.isFinite(y.kurtosis) ? number(y.kurtosis, 3) : '—';
+      $('kurtTypeY').textContent = describeKurt(y.kurtosis);
+      $('shapeTextY').innerHTML = `${explainPearsonSkew(y.pearsonSkew2, y.pearsonSkew1, 'precios')} ${explainKurt(y.kurtosis)} Outliers detectados: <strong>${y.outliers.length}</strong>.`;
+
+      const renderHistogram = (canvasId, st, barColor, lineColor, fmt) => {
+        const k = Math.max(5, Math.min(14, Math.round(1 + 3.322 * Math.log10(st.n))));
+        const w = (st.max - st.min) / k || 1;
+        const labels = [], counts = [], normalCurve = [];
+        for(let i=0; i<k; i++){
+          const lo = st.min + i*w, hi = i===k-1 ? st.max+1e-9 : st.min + (i+1)*w;
+          const mid = (lo + hi)/2;
+          labels.push(fmt(mid));
+          counts.push(st.sorted.filter(v => v >= lo && v < hi).length);
+          if(st.sd > 0){
+            const z = (mid - st.mean)/st.sd;
+            const pdf = (1/(st.sd*Math.sqrt(2*Math.PI))) * Math.exp(-0.5*z*z);
+            normalCurve.push(pdf * st.n * w);
+          } else {
+            normalCurve.push(0);
+          }
+        }
+        createChart(canvasId, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Frecuencia observada', data: counts, backgroundColor: barColor, borderRadius: 5, order: 2 },
+              { type: 'line', label: 'Curva Normal Teórica', data: normalCurve, borderColor: lineColor, borderWidth: 2.5, tension: 0.4, pointRadius: 2, order: 1 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+            scales: { y: { beginAtZero: true, title: { display: true, text: 'Frecuencia (terrenos)' } } }
+          }
+        });
+      };
+
+      renderHistogram('histXChart', x, 'rgba(13,148,136,0.45)', '#0f766e', v => compact(v)+'m²');
+      renderHistogram('histYChart', y, 'rgba(37,99,235,0.45)', '#1d4ed8', v => '$'+compact(v));
+
+      $('boxSummaryX').textContent = `IQR: ${number(x.iqr,0)} m² · Outliers: ${x.outliers.length}`;
+      $('boxSummaryY').textContent = `IQR: ${money(y.iqr)} · Outliers: ${y.outliers.length}`;
+      drawCustomBoxplot('boxplotXCanvas', 'boxMetricsX', x, '#0d9488', v => compact(v)+' m²');
+      drawCustomBoxplot('boxplotYCanvas', 'boxMetricsY', y, '#2563eb', v => '$'+compact(v));
+    }
+
+    function updateAssociation(reg){
+      if(!reg){
+        ['statCov','statR','statR2','statMSE','statEq','statIntercept','statSlope'].forEach(id=>$(id).textContent='—');
+        $('covInterpret').textContent='No disponible con la selección actual.';
+        $('rInterpret').textContent='No disponible con la selección actual.';
+        $('r2Interpret').textContent='No disponible con la selección actual.';
+        $('rmseInterpret').textContent='No disponible con la selección actual.';
+        $('statPlainText').textContent='Se necesitan al menos dos terrenos y variación en el metraje para calcular la asociación y la regresión.';
+        updatePredictionBox(null);
+        return;
+      }
+      $('statCov').textContent=compact(reg.covariance);
+      $('covInterpret').textContent=reg.covariance>0?'Covarianza positiva: ambas variables tienden a variar en el mismo sentido.':reg.covariance<0?'Covarianza negativa: tienden a variar en sentidos opuestos.':'Covarianza cercana a cero.';
+      $('statR').textContent=Number.isFinite(reg.r)?number(reg.r,4):'N/D';
+      const strength=Math.abs(reg.r);
+      let level=strength>=.7?'fuerte':strength>=.4?'moderada':strength>=.2?'débil':'muy débil';
+      $('rInterpret').textContent=Number.isFinite(reg.r)?`${reg.r<0?'Relación inversa':'Relación directa'} y ${level}.`:'No se puede definir Pearson.';
+      $('statR2').textContent=pct(reg.r2*100);
+      $('r2Interpret').textContent=`El modelo explica ${(reg.r2*100).toFixed(2)}% de la variación observada en Y.`;
+      $('statMSE').textContent=compact(reg.mse);
+      $('rmseInterpret').textContent=`MSE = ${compact(reg.mse)} USD² · RMSE = ${money(reg.rmse)}.`;
+      $('statEq').textContent=`ŷ = ${number(reg.intercept,2)} ${reg.slope<0?'−':'+'} ${number(Math.abs(reg.slope),4)}X`;
+      $('statIntercept').textContent=money(reg.intercept);
+      $('statSlope').textContent=`${number(reg.slope,4)} USD/m²`;
+
+      const sign=reg.slope<0?'disminuye':'aumenta',dir=reg.slope<0?'negativa':'positiva';
+      $('statPlainText').innerHTML=`<strong>Interpretación del modelo:</strong> En los ${reg.n} terrenos visibles, la correlación lineal de Pearson entre metraje (X) y valor total (Y) es <strong>r = ${number(reg.r,4)}</strong> y es <strong>${dir} (${level})</strong>. Por cada metro cuadrado adicional, el valor total estimado ${sign} en <strong>${money(Math.abs(reg.slope))}</strong> (R² = ${pct(reg.r2*100)}, RMSE = ${money(reg.rmse)}).`;
+
+      const slider = $('predictSliderM2');
+      slider.min = Math.max(10, Math.floor(reg.statX.min));
+      slider.max = Math.max(500, Math.ceil(reg.statX.max));
+      if (!$('predictInputM2').value) {
+        const defVal = Math.round(reg.statX.median);
+        $('predictInputM2').value = defVal;
+        slider.value = defVal;
+      }
+      updatePredictionBox(reg);
+    }
+
+    function updatePredictionBox(reg){
+      const inputEl = $('predictInputM2');
+      if(!reg){
+        $('predictOutputVal').textContent = '—';
+        $('predictOutputPm2').textContent = 'Modelo no disponible';
+        return;
+      }
+      const xVal = Number(inputEl.value);
+      if(Number.isFinite(xVal) && xVal > 0){
+        const yHat = reg.intercept + reg.slope * xVal;
+        $('predictOutputVal').textContent = money(yHat);
+        $('predictOutputPm2').textContent = `Equivale a $${number(yHat / xVal, 2)} / m²`;
+      } else {
+        $('predictOutputVal').textContent = '—';
+        $('predictOutputPm2').textContent = 'Ingresa un metraje válido';
+      }
+    }
+
+    function chartScatter(data,reg,manual0=NaN,manual1=NaN){
+      if(!data.length||!reg){destroyChart('scatterChart');return;}
+      const points=data.map(t=>({x:+t.m2,y:+t.val,parr:t.parr,id:t.id,pm2:+t.val/+t.m2}));
+      const xs=points.map(p=>p.x);
+      const predX = Number($('predictInputM2').value);
+      const hasPred = Number.isFinite(predX) && predX > 0;
+      const minX=Math.min(...xs, hasPred ? predX : Infinity);
+      const maxX=Math.max(...xs, hasPred ? predX : -Infinity);
+
+      const optLine=[{x:minX,y:reg.intercept+reg.slope*minX},{x:maxX,y:reg.intercept+reg.slope*maxX}];
+      const sets=[
+        {label:'Terrenos observados',data:points,backgroundColor:points.map(p=>colorMap[p.parr]||'#0d9488'),borderColor:'#fff',borderWidth:1,pointRadius:4,pointHoverRadius:7},
+        {type:'line',label:'Modelo predictivo óptimo',data:optLine,borderColor:'#ef4444',borderWidth:3,pointRadius:0,tension:0}
+      ];
+
+      if(hasPred){
+        const predY = reg.intercept + reg.slope * predX;
+        sets.push({
+          type:'scatter',
+          label:`Predicción (${number(predX,0)} m²)`,
+          data:[{x:predX, y:predY, isPred:true}],
+          backgroundColor:'#f59e0b',
+          borderColor:'#1e293b',
+          borderWidth:2,
+          pointRadius:9,
+          pointStyle:'rectRot'
+        });
+      }
+
+      if(Number.isFinite(manual0)&&Number.isFinite(manual1)){
+        sets.push({type:'line',label:'Modelo manual (simulador costo)',data:[{x:minX,y:manual0+manual1*minX},{x:maxX,y:manual0+manual1*maxX}],borderColor:'#7c3aed',borderWidth:2,borderDash:[7,5],pointRadius:0});
+      }
+
+      createChart('scatterChart',{type:'scatter',data:{datasets:sets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:false},plugins:{tooltip:{callbacks:{label:c=>{const p=c.raw;if(p.isPred)return `Predicción modelo: ${number(p.x,0)} m² → ${money(p.y)}`;if(!p.parr)return `${c.dataset.label}: ${money(p.y)}`;return `ID ${p.id} · ${p.parr}: ${number(p.x,0)} m² · ${money(p.y)} · ${money(p.pm2)}/m²`;}}}},scales:{x:{type:'linear',title:{display:true,text:'Metraje del terreno · X (m²)'},ticks:{callback:v=>compact(+v)}},y:{title:{display:true,text:'Valor económico total · Y (USD)'},ticks:{callback:v=>`$${compact(+v)}`}}}}});
+    }
+
+    // MOTOR DE MACHINE LEARNING INTERACTIVO
+    function initMachineLearning(data) {
+      stopMlTraining();
+      if (!data || data.length < 4) {
+        ['mlLossChart', 'mlFitChart'].forEach(destroyChart);
+        $('mlEpochNow').textContent = 'N/D';
+        $('mlTrainRmse').textContent = '—';
+        $('mlTestRmse').textContent = '—';
+        $('mlLearnedEq').textContent = 'Se requieren ≥ 4 datos';
+        $('mlStatusBadge').textContent = 'Datos insuficientes';
+        $('btnMlTrain').disabled = true; $('btnMlStep').disabled = true; $('btnMlReset').disabled = true;
+        return;
+      }
+
+      $('btnMlTrain').disabled = false; $('btnMlStep').disabled = false; $('btnMlReset').disabled = false;
+
+      const splitRatio = Number($('mlSplit').value) / 100;
+      const pts = data.map((t, idx) => ({ x: +t.m2, y: +t.val, idx }));
+      const shuffled = [...pts].sort((a, b) => ((a.idx * 9301 + 49297) % 233280) - ((b.idx * 9301 + 49297) % 233280));
+      const cut = Math.max(2, Math.min(shuffled.length - 1, Math.floor(shuffled.length * splitRatio)));
+
+      const trainPts = shuffled.slice(0, cut), testPts = shuffled.slice(cut);
+      const mx = mean(trainPts.map(p => p.x));
+      const sx = Math.sqrt(trainPts.reduce((s, p) => s + (p.x - mx) ** 2, 0) / trainPts.length) || 1;
+      const my = mean(trainPts.map(p => p.y));
+      const sy = Math.sqrt(trainPts.reduce((s, p) => s + (p.y - my) ** 2, 0) / trainPts.length) || 1;
+
+      mlState = {
+        timer: null, epoch: 0, w0: 0, w1: 0, theta0: my, theta1: 0,
+        trainPts, testPts, mx, sx, my, sy,
+        historyEpoch: [], historyTrainLoss: [], historyTestLoss: []
+      };
+
+      recordMlMetrics();
+      renderMlCharts();
+      const maxEp = Number($('mlEpochsMax').value);
+      $('mlEpochNow').textContent = `0 / ${maxEp}`;
+      $('mlStatusBadge').textContent = 'Inicializado (pesos en 0)';
+      $('mlExplainText').innerHTML = `División lista: <strong>${trainPts.length} terrenos de entrenamiento</strong> y <strong>${testPts.length} de prueba</strong>. Pulsa <strong>▶ Entrenar modelo ML</strong> para iniciar el descenso del gradiente.`;
+    }
+
+    function stepMlEpoch(steps = 1) {
+      if (!mlState.trainPts.length) return;
+      const lr = Number($('mlLr').value);
+      const n = mlState.trainPts.length;
+
+      for (let s = 0; s < steps; s++) {
+        let dw0 = 0, dw1 = 0;
+        for (let i = 0; i < n; i++) {
+          const zx = (mlState.trainPts[i].x - mlState.mx) / mlState.sx;
+          const zy = (mlState.trainPts[i].y - mlState.my) / mlState.sy;
+          const pred = mlState.w0 + mlState.w1 * zx;
+          const err = pred - zy;
+          dw0 += err;
+          dw1 += err * zx;
+        }
+        mlState.w0 -= lr * (dw0 / n);
+        mlState.w1 -= lr * (dw1 / n);
+        mlState.epoch += 1;
+
+        mlState.theta1 = mlState.w1 * (mlState.sy / mlState.sx);
+        mlState.theta0 = mlState.my + mlState.w0 * mlState.sy - mlState.theta1 * mlState.mx;
+        recordMlMetrics();
+      }
+      renderMlCharts();
+    }
+
+    function recordMlMetrics() {
+      const calcRmse = arr => {
+        if (!arr.length) return NaN;
+        const mse = arr.reduce((s, p) => s + (p.y - (mlState.theta0 + mlState.theta1 * p.x)) ** 2, 0) / arr.length;
+        return Math.sqrt(mse);
+      };
+      const trainRmse = calcRmse(mlState.trainPts), testRmse = calcRmse(mlState.testPts);
+      mlState.historyEpoch.push(mlState.epoch);
+      mlState.historyTrainLoss.push(trainRmse);
+      mlState.historyTestLoss.push(testRmse);
+
+      const maxEp = Number($('mlEpochsMax').value);
+      $('mlEpochNow').textContent = `${mlState.epoch} / ${maxEp}`;
+      $('mlTrainRmse').textContent = money(trainRmse);
+      $('mlTestRmse').textContent = money(testRmse);
+      $('mlLearnedEq').textContent = `ŷ = ${number(mlState.theta0, 0)} ${mlState.theta1 < 0 ? '−' : '+'} ${number(Math.abs(mlState.theta1), 2)}X`;
+    }
+
+    function renderMlCharts() {
+      createChart('mlLossChart', {
+        type: 'line',
+        data: {
+          labels: mlState.historyEpoch,
+          datasets: [
+            { label: 'RMSE Entrenamiento (Train)', data: mlState.historyTrainLoss, borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.1)', borderWidth: 2.5, pointRadius: 0, tension: 0.25, fill: true },
+            { label: 'RMSE Validación (Test)', data: mlState.historyTestLoss, borderColor: '#f97316', borderWidth: 2.5, borderDash: [5, 4], pointRadius: 0, tension: 0.25 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${money(c.raw)}` } } },
+          scales: {
+            x: { title: { display: true, text: 'Época (Iteración de aprendizaje)' } },
+            y: { title: { display: true, text: 'Error típico RMSE (USD)' }, ticks: { callback: v => '$' + compact(+v) } }
+          }
+        }
+      });
+
+      const allPts = [...mlState.trainPts, ...mlState.testPts];
+      const xs = allPts.map(p => p.x);
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const mlLine = [
+        { x: minX, y: mlState.theta0 + mlState.theta1 * minX },
+        { x: maxX, y: mlState.theta0 + mlState.theta1 * maxX }
+      ];
+
+      createChart('mlFitChart', {
+        type: 'scatter',
+        data: {
+          datasets: [
+            { label: `Train (${mlState.trainPts.length})`, data: mlState.trainPts, backgroundColor: 'rgba(79, 70, 229, 0.72)', pointRadius: 4 },
+            { label: `Test (${mlState.testPts.length})`, data: mlState.testPts, backgroundColor: 'rgba(249, 115, 22, 0.85)', pointRadius: 5, pointStyle: 'triangle' },
+            { type: 'line', label: 'Recta aprendida (ML)', data: mlLine, borderColor: '#4338ca', borderWidth: 3, pointRadius: 0 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            x: { type: 'linear', title: { display: true, text: 'Metraje (m²)' }, ticks: { callback: v => compact(+v) } },
+            y: { title: { display: true, text: 'Valor (USD)' }, ticks: { callback: v => '$' + compact(+v) } }
+          }
+        }
+      });
+    }
+
+    function stopMlTraining() {
+      if (mlState.timer) { clearInterval(mlState.timer); mlState.timer = null; }
+      $('btnMlTrain').textContent = '▶ Entrenar modelo ML';
+    }
+
+    function toggleMlTraining(onCompleteCallback) {
+      if (mlState.timer) {
+        stopMlTraining();
+        $('mlStatusBadge').textContent = 'Pausado';
+        return;
+      }
+      const maxEp = Number($('mlEpochsMax').value);
+      if (mlState.epoch >= maxEp) initMachineLearning(filteredCurrent);
+      $('btnMlTrain').textContent = '⏸ Pausar';
+      $('mlStatusBadge').textContent = 'Entrenando...';
+
+      mlState.timer = setInterval(() => {
+        const target = Number($('mlEpochsMax').value);
+        if (mlState.epoch >= target) {
+          stopMlTraining();
+          $('mlStatusBadge').textContent = '✓ Convergencia completada';
+          const lastTrain = mlState.historyTrainLoss.at(-1);
+          const lastTest = mlState.historyTestLoss.at(-1);
+          $('mlExplainText').innerHTML = `<strong>Entrenamiento finalizado (${mlState.epoch} épocas):</strong> El algoritmo ajustó los parámetros hasta alcanzar un RMSE de <strong>${money(lastTrain)}</strong> en entrenamiento y <strong>${money(lastTest)}</strong> en validación (datos no vistos). Si ambos errores bajan juntos y se estabilizan, el modelo generaliza bien sin sobreajuste.`;
+          if (typeof onCompleteCallback === 'function') onCompleteCallback(lastTrain, lastTest);
+          return;
+        }
+        stepMlEpoch(2);
+      }, 45);
+    }
+
+    function updateParishChart(data){const stats=names.map(p=>{const a=data.filter(t=>t.parr===p).map(t=>+t.val/+t.m2);return{p,avg:mean(a),med:median(a)};}).filter(o=>Number.isFinite(o.avg));createChart('barChart',{type:'bar',data:{labels:stats.map(s=>s.p),datasets:[{label:'Promedio USD/m²',data:stats.map(s=>s.avg),backgroundColor:stats.map(s=>colorMap[s.p]),borderRadius:6},{label:'Mediana USD/m²',data:stats.map(s=>s.med),backgroundColor:'#334155',borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{beginAtZero:true,ticks:{callback:v=>`$${compact(+v)}`}}}}});}
+
+    function updateMap(data){if(!map||typeof L==='undefined')return;if(geoLayer)map.removeLayer(geoLayer);geoLayer=L.geoJSON(PARROQUIAS_GEOJSON,{style:f=>({fillColor:f.properties.color||'#0d9488',color:'#fff',weight:$('fParroquia').value===f.properties.nombre?4:2,opacity:1,fillOpacity:$('fParroquia').value===f.properties.nombre ? .62 : .38}),onEachFeature:(f,layer)=>{const name=f.properties.nombre,sub=data.filter(t=>t.parr===name),avgPm2=mean(sub.map(t=>+t.val/+t.m2)),avgM2=mean(sub.map(t=>+t.m2));layer.bindTooltip(`<div style="min-width:170px"><b style="color:${esc(f.properties.color)}">${esc(name)}</b><div>Terrenos filtrados: <strong>${sub.length}</strong></div><div>Valor promedio/m²: <strong>${Number.isFinite(avgPm2)?'$'+number(avgPm2):'—'}</strong></div><div>Metraje promedio: <strong>${Number.isFinite(avgM2)?number(avgM2,0)+' m²':'—'}</strong></div><small style="color:#cbd5e1">Clic para filtrar</small></div>`,{sticky:true,className:'parroquia-tip'});layer.on({mouseover:e=>e.target.setStyle({weight:4,color:'#fff',fillOpacity:.72}),mouseout:e=>geoLayer.resetStyle(e.target),click:()=>{$('fParroquia').value=$('fParroquia').value===name?'Todas':name;updateAll();}});}}).addTo(map);}
+
+    function renderLegend(){PARROQUIAS_GEOJSON.features.forEach(f=>{const b=document.createElement('button');b.className='tag border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer';b.innerHTML=`<span style="width:9px;height:9px;border-radius:50%;display:inline-block;background:${esc(f.properties.color)};margin-right:6px"></span>${esc(f.properties.nombre)}`;b.addEventListener('click',()=>{$('fParroquia').value=$('fParroquia').value===f.properties.nombre?'Todas':f.properties.nombre;updateAll();});$('mapLegend').appendChild(b);});}
+
+    function renderRecommendations(){const data=getFiltered(true),box=$('recommendedList'),groups={};data.forEach(t=>(groups[t.parr]??=[]).push(t));const ranked=Object.entries(groups).map(([p,a])=>{const avg=mean(a.map(t=>+t.val/+t.m2)),serv=a.filter(t=>t.serv==='Si').length/a.length,alc=a.filter(t=>t.alc==='Si').length/a.length,plane=a.filter(t=>t.topo==='Plano').length/a.length;const score=Math.round(Math.max(0,100-avg/10)*.5+serv*20+alc*15+plane*15);return{p,a,avg,serv,alc,plane,score};}).sort((a,b)=>b.score-a.score);box.innerHTML='';if(!ranked.length){box.innerHTML='<div class="empty">No hay parroquias con los filtros seleccionados.</div>';return;}ranked.forEach((r,i)=>{const b=document.createElement('button');b.className='w-full text-left rounded-xl border border-slate-200 bg-slate-50/70 p-3 hover:border-teal-400 hover:bg-teal-50 transition';b.innerHTML=`<div class="flex items-center justify-between gap-2"><span class="font-extrabold text-sm"><span class="inline-block w-2.5 h-2.5 rounded-full mr-2" style="background:${esc(colorMap[r.p])}"></span>${i+1}. ${esc(r.p)}</span><span class="text-[11px] font-bold rounded-full px-2 py-1 bg-teal-100 text-teal-900">${r.a.length} terrenos</span></div><div class="grid grid-cols-3 gap-2 mt-3 text-[11px] text-slate-600"><span>Prom. <b class="block text-slate-900">$${number(r.avg)}/m²</b></span><span>Servicios <b class="block text-slate-900">${pct(r.serv*100)}</b></span><span>Planos <b class="block text-slate-900">${pct(r.plane*100)}</b></span></div><div class="mt-2 h-1.5 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full bg-teal-600" style="width:${r.score}%"></div></div>`;b.addEventListener('click',()=>{$('fParroquia').value=$('fParroquia').value===r.p?'Todas':r.p;updateAll();});box.appendChild(b);});}
+
+    function costValue(data,t0,t1){if(!data.length)return NaN;return data.reduce((s,t)=>{const e=+t.val-(t0+t1*+t.m2);return s+e*e;},0)/data.length;}
+    function setupCostControls(reg,data){const sy=reg.statY.sd||1,sx=reg.statX.sd||1;const span0=Math.max(sy*2,Math.abs(reg.intercept)*.5,1000),span1=Math.max(Math.abs(reg.slope)*2,(sy/sx)*2,1);const t0=$('theta0'),t1=$('theta1');t0.disabled=false;t1.disabled=false;$('btnOptimal').disabled=false;t0.min=Math.floor(reg.intercept-span0);t0.max=Math.ceil(reg.intercept+span0);t0.step='any';t0.value=reg.intercept;t1.min=String(reg.slope-span1);t1.max=String(reg.slope+span1);t1.step='any';t1.value=reg.slope;$('theta0Min').textContent=money(+t0.min);$('theta0Max').textContent=money(+t0.max);$('theta1Min').textContent=number(+t1.min,2);$('theta1Max').textContent=number(+t1.max,2);manualTheta0=reg.intercept;manualTheta1=reg.slope;updateCostUI(data,reg);}
+    function updateCostUI(data,reg){const t0=+$('theta0').value,t1=+$('theta1').value,j=costValue(data,t0,t1),optimal=reg.mse;$('theta0Value').textContent=money(t0);$('theta1Value').textContent=`${number(t1,4)} USD/m²`;$('costCurrent').textContent=compact(j)+' USD²';$('costOptimal').textContent=compact(optimal)+' USD²';$('costRmse').textContent=money(Math.sqrt(j));const rel=optimal>0?(j-optimal)/optimal*100:0;$('costHint').innerHTML=Math.abs(t0-reg.intercept)<Math.abs(reg.intercept)*.0001+1&&Math.abs(t1-reg.slope)<Math.abs(reg.slope)*.0001+.0001?'<strong>¡Estás en el mínimo!</strong> Los parámetros se encuentran prácticamente en los valores óptimos calculados por mínimos cuadrados.':`El costo actual es ${Number.isFinite(rel)?number(rel,2)+'%':'—'} mayor que el costo mínimo. Ajusta los deslizadores o pulsa <strong>Encontrar θ₀ y θ₁ óptimos</strong> para recuperar el mínimo.`;chartScatter(data,reg,t0,t1);}
+    function renderCostProfiles(reg,data){const span0=Math.max(reg.statY.sd*1.7,Math.abs(reg.intercept)*.35,1000),span1=Math.max(Math.abs(reg.slope)*1.8,(reg.statY.sd/reg.statX.sd)*1.8,1);const a0=Array.from({length:45},(_,i)=>reg.intercept-span0+2*span0*i/44),a1=Array.from({length:45},(_,i)=>reg.slope-span1+2*span1*i/44);const c0=a0.map(v=>Math.max(costValue(data,v,reg.slope),1e-8)),c1=a1.map(v=>Math.max(costValue(data,reg.intercept,v),1e-8));createChart('costTheta0Chart',{type:'line',data:{datasets:[{label:'J(θ₀, θ₁ óptimo)',data:a0.map((x,i)=>({x,y:c0[i]})),borderColor:'#0d9488',backgroundColor:'rgba(13,148,136,.12)',pointRadius:0,borderWidth:2,fill:true},{label:'Mínimo',data:[{x:reg.intercept,y:Math.max(reg.mse,1e-8)}],borderColor:'#ef4444',backgroundColor:'#ef4444',pointRadius:6,showLine:false}]},options:profileOptions('Intercepto θ₀ (USD)')});createChart('costTheta1Chart',{type:'line',data:{datasets:[{label:'J(θ₀ óptimo, θ₁)',data:a1.map((x,i)=>({x,y:c1[i]})),borderColor:'#2563eb',backgroundColor:'rgba(37,99,235,.1)',pointRadius:0,borderWidth:2,fill:true},{label:'Mínimo',data:[{x:reg.slope,y:Math.max(reg.mse,1e-8)}],borderColor:'#ef4444',backgroundColor:'#ef4444',pointRadius:6,showLine:false}]},options:profileOptions('Pendiente θ₁ (USD por m²)')});}
+    function profileOptions(xTitle){return{responsive:true,maintainAspectRatio:false,parsing:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` J = ${compact(c.raw.y)} USD²`}}},scales:{x:{type:'linear',title:{display:true,text:xTitle},ticks:{callback:v=>compact(+v)}},y:{type:'logarithmic',title:{display:true,text:'Costo J (USD², escala log.)'},ticks:{callback:v=>compact(+v)}}}};}
+
+    function updateResiduals(reg,data){if(!reg){['resMin','resMax','resRmse'].forEach(id=>$(id).textContent='—');$('residualInterpret').textContent='No hay suficientes datos para analizar residuos.';destroyChart('residualChart');return;}$('resMin').textContent=money(reg.resMin);$('resMax').textContent=money(reg.resMax);$('resRmse').textContent=money(reg.rmse);const pts=data.map((t,i)=>({x:reg.predictions[i],y:reg.residuals[i],id:t.id,parr:t.parr}));const lo=Math.min(...reg.predictions),hi=Math.max(...reg.predictions);createChart('residualChart',{type:'scatter',data:{datasets:[{label:'Residuos',data:pts,backgroundColor:pts.map(p=>colorMap[p.parr]||'#0d9488'),pointRadius:4},{type:'line',label:'Residuo cero',data:[{x:lo,y:0},{x:hi,y:0}],borderColor:'#ef4444',borderDash:[6,5],borderWidth:2,pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{tooltip:{callbacks:{label:c=>c.raw.id?`ID ${c.raw.id} · ${c.raw.parr}: residuo ${money(c.raw.y)}`:`${c.dataset.label}: ${money(c.raw.y)}`}}},scales:{x:{title:{display:true,text:'Valor estimado ŷ (USD)'},ticks:{callback:v=>`$${compact(+v)}`}},y:{title:{display:true,text:'Residuo eᵢ (USD)'},ticks:{callback:v=>`$${compact(+v)}`}}}}});$('residualInterpret').innerHTML=`Se analizaron <strong>${reg.n} residuos</strong>. El rango observado va de <strong>${money(reg.resMin)}</strong> a <strong>${money(reg.resMax)}</strong>. El RMSE de <strong>${money(reg.rmse)}</strong> resume el tamaño típico del error de predicción.`;}
+
+    function renderConclusions(reg,data){
+      const box=$('conclusions');
+      box.innerHTML='';
+      if(!reg){
+        box.innerHTML='<div class="empty col-span-full">No existen suficientes registros en el filtro actual para generar conclusiones estadísticas.</div>';
+        return;
+      }
+
+      const x = reg.statX, y = reg.statY;
+      const strength = Math.abs(reg.r);
+      const rel = strength >= 0.7 ? 'fuerte' : strength >= 0.4 ? 'moderada' : strength >= 0.2 ? 'débil' : 'muy débil';
+      const dirCor = reg.r > 0 ? 'positiva (directa)' : reg.r < 0 ? 'negativa (inversa)' : 'nula';
+      const efectoCor = reg.r > 0
+        ? 'a medida que aumenta la superficie del terreno (m²), su valor económico total (USD) tiende a incrementarse proporcionalmente'
+        : 'a mayor superficie registrada, el precio total tiende a disminuir en esta submuestra';
+
+      const skewSignX = x.pearsonSkew2 > 0.15 ? 'positiva' : x.pearsonSkew2 < -0.15 ? 'negativa' : 'cercana a cero (simétrica)';
+      const tailX = x.pearsonSkew2 > 0.15
+        ? 'tiende hacia una cola positiva (derecha), impulsada por terrenos de gran extensión que elevan la media por encima de la mediana'
+        : x.pearsonSkew2 < -0.15
+        ? 'tiende hacia una cola negativa (izquierda), con concentración en metrajes altos'
+        : 'se mantiene equilibrada alrededor del centro sin colas pronunciadas';
+
+      const skewSignY = y.pearsonSkew2 > 0.15 ? 'positiva' : y.pearsonSkew2 < -0.15 ? 'negativa' : 'cercana a cero (simétrica)';
+      const tailY = y.pearsonSkew2 > 0.15
+        ? 'tiende hacia una cola positiva (derecha), debido a propiedades de alto valor comercial que arrastran el promedio hacia arriba'
+        : y.pearsonSkew2 < -0.15
+        ? 'tiende hacia una cola negativa (izquierda)'
+        : 'se distribuye de forma simétrica';
+
+      const kurtDescX = x.kurtosis > 0.2 ? 'leptocúrtica (muy concentrada en el centro con valores extremos)' : x.kurtosis < -0.2 ? 'platicúrtica (dispersa y achatada)' : 'mesocúrtica (similar a la campana normal)';
+      const kurtDescY = y.kurtosis > 0.2 ? 'leptocúrtica (pico pronunciado y colas pesadas)' : y.kurtosis < -0.2 ? 'platicúrtica (aplanada)' : 'mesocúrtica (normal)';
+
+      const items = [
+        [
+          '1. Correlación de Pearson (r) y dirección',
+          `La relación de Pearson es <strong>r = ${number(reg.r, 4)}</strong> y es <strong>${dirCor}</strong> con intensidad <strong>${rel}</strong>, lo que indica que ${efectoCor}.`
+        ],
+        [
+          '2. Asimetría de Pearson en Metraje (X)',
+          `La asimetría de Pearson es <strong>As₂ = ${number(x.pearsonSkew2, 3)}</strong> (As₁ = ${number(x.pearsonSkew1, 3)}) y es <strong>${skewSignX}</strong>, lo que indica que su distribución <strong>${tailX}</strong> (Media ${number(x.mean,0)} m² vs. Mediana ${number(x.median,0)} m²).`
+        ],
+        [
+          '3. Asimetría de Pearson en Valor (Y)',
+          `La asimetría de Pearson es <strong>As₂ = ${number(y.pearsonSkew2, 3)}</strong> (As₁ = ${number(y.pearsonSkew1, 3)}) y es <strong>${skewSignY}</strong>, lo que evidencia que el precio total <strong>${tailY}</strong> (Media ${money(y.mean)} vs. Mediana ${money(y.median)}).`
+        ],
+        [
+          '4. Curtosis y Detección de Outliers (Boxplot)',
+          `El metraje presenta una curtosis de <strong>${number(x.kurtosis, 2)}</strong> (${kurtDescX}) con <strong>${x.outliers.length} valores atípicos</strong>, mientras que el valor tiene curtosis de <strong>${number(y.kurtosis, 2)}</strong> (${kurtDescY}) con <strong>${y.outliers.length} valores atípicos</strong>.`
+        ],
+        [
+          '5. Dispersión y Variabilidad Relativa (CV)',
+          `El metraje tiene una desviación estándar de <strong>${number(x.sd, 2)} m²</strong> (CV = ${pct(x.cv)}) y el precio de <strong>${money(y.sd)}</strong> (CV = ${pct(y.cv)}), confirmando alta heterogeneidad por la diversidad entre lotes urbanos y rurales.`
+        ],
+        [
+          '6. Modelo Predictivo y Machine Learning',
+          `La ecuación <strong>ŷ = ${number(reg.intercept, 2)} ${reg.slope < 0 ? '−' : '+'} ${number(Math.abs(reg.slope), 2)}X</strong> explica el <strong>${pct(reg.r2 * 100)}</strong> de la variabilidad (R²): cada m² adicional modifica el valor estimado en <strong>${money(Math.abs(reg.slope))}</strong> con un error típico (RMSE) de <strong>${money(reg.rmse)}</strong>.`
+        ]
+      ];
+
+      items.forEach(([h, t]) => {
+        const d = document.createElement('article');
+        d.className = 'rounded-xl border border-slate-200 p-4 bg-slate-50/70 hover:border-teal-300 transition';
+        d.innerHTML = `<div class="font-extrabold text-sm text-slate-900">${esc(h)}</div><p class="text-sm leading-relaxed text-slate-600 mt-2">${t}</p>`;
+        box.appendChild(d);
+      });
+    }
+
+    function renderListings(data){const grid=$('terrenosGrid'),sort=$('fOrden').value;const list=[...data].sort((a,b)=>sort==='pm2_asc'?(+a.val/+a.m2)-(+b.val/+b.m2):sort==='pm2_desc'?(+b.val/+b.m2)-(+a.val/+a.m2):sort==='val_asc'?+a.val- +b.val:+b.m2- +a.m2);$('listSubtitle').textContent=`${list.length} resultado(s); mostrando ${Math.min(60,list.length)} tarjeta(s).`;grid.innerHTML='';if(!list.length){grid.innerHTML='<div class="empty col-span-full">No hay terrenos que coincidan con los filtros.</div>';return;}list.slice(0,60).forEach(t=>{const card=document.createElement('article');card.className='rounded-2xl border border-slate-200 p-4 bg-white hover:shadow-lg hover:-translate-y-0.5 transition flex flex-col justify-between';const url=safeUrl(t.url),color=colorMap[t.parr]||'#e2e8f0';card.innerHTML=`<div><div class="flex items-center justify-between gap-2"><span class="tag" style="background:${esc(color)};color:#172b3a">${esc(t.parr)}</span><span class="text-[11px] text-slate-400">ID #${esc(t.id)}</span></div><div class="flex justify-between items-start gap-3 mt-4"><div class="text-xl font-black">${money(+t.val)}</div><div class="text-right text-sm font-extrabold text-teal-700">$${number(+t.val/+t.m2)}<div class="text-[10px] font-semibold text-slate-400">por m²</div></div></div><div class="text-xs text-slate-500 mt-2">Superficie: <strong class="text-slate-800">${number(+t.m2,0)} m²</strong> · Referencia: ${esc(t.nom||'No indicada')}</div><div class="flex flex-wrap gap-1.5 mt-3"><span class="tag bg-slate-100 text-slate-700">${esc(t.zona)}</span><span class="tag ${t.topo==='Plano'?'bg-emerald-50 text-emerald-800':'bg-amber-50 text-amber-800'}">${esc(t.topo)}</span><span class="tag ${t.serv==='Si'?'bg-blue-50 text-blue-800':'bg-slate-100 text-slate-600'}">Servicios: ${t.serv==='Si'?'Sí':'No'}</span><span class="tag ${t.alc==='Si'?'bg-indigo-50 text-indigo-800':'bg-slate-100 text-slate-600'}">Alcantarillado: ${t.alc==='Si'?'Sí':'No'}</span></div></div><a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary text-center mt-4">Ver publicación original ↗</a>`;grid.appendChild(card);});}
+
+    function updateAll(){
+      const data=getFiltered(false);
+      filteredCurrent=data;
+      describeFilters();
+      updateKpis(data);
+      renderRecommendations();
+      updateMap(data);
+      renderListings(data);
+      updateDispersionAndCentral(data);
+      updateShapeAndBoxplots(data);
+      initMachineLearning(data);
+
+      const reg=calculate(data);
+      regCurrent=reg;
+      updateAssociation(reg);
+      if(reg){
+        chartScatter(data,reg);
+        updateParishChart(data);
+        renderCostProfiles(reg,data);
+        setupCostControls(reg,data);
+        updateResiduals(reg,data);
+        renderConclusions(reg,data);
+      } else {
+        ['scatterChart','barChart','costTheta0Chart','costTheta1Chart','residualChart'].forEach(destroyChart);
+        updateResiduals(null,data);
+        renderConclusions(null,data);
+        $('theta0').disabled=true;$('theta1').disabled=true;$('btnOptimal').disabled=true;
+        $('costCurrent').textContent='N/D';$('costOptimal').textContent='N/D';$('costRmse').textContent='N/D';
+        $('costHint').textContent='El simulador necesita al menos dos terrenos y variación en el metraje para ajustar una recta.';
+      }
+    }
+
+    // =========================================================================
+    // MOTOR DEL ASISTENTE DE INTELIGENCIA ARTIFICIAL (COPILOTO AUTÓNOMO)
+    // =========================================================================
+    const aiDrawer = $('aiDrawer');
+    const aiMessages = $('aiMessages');
+
+    function appendAiMsg(html, sender = 'bot') {
+      const div = document.createElement('div');
+      div.className = sender === 'user' ? 'ai-msg-user' : 'ai-msg-bot';
+      if (sender === 'user') div.textContent = html;
+      else div.innerHTML = html;
+      aiMessages.appendChild(div);
+      aiMessages.scrollTop = aiMessages.scrollHeight;
+    }
+
+    function scrollToSection(id) {
+      const el = $(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function processAiCommand(rawText) {
+      const text = rawText.trim();
+      if (!text) return;
+      appendAiMsg(text, 'user');
+      const q = normStr(text);
+
+      // 1. REINICIAR / LIMPIAR FILTROS
+      if (/\b(reinicia|limpia|resetea|todos los terrenos|ver todos|quitar filtros)\b/.test(q)) {
+        $('btnReset').click();
+        scrollToSection('explorar');
+        appendAiMsg(`✅ He limpiado todos los filtros. Ahora estás viendo los <strong>${filteredCurrent.length} terrenos</strong> completos de la base de datos.`);
+        return;
+      }
+
+      // 2. ENTRENAR MACHINE LEARNING
+      if (/\b(entrena|machine learning|ml|gradiente|aprendizaje)\b/.test(q)) {
+        if (filteredCurrent.length < 4) {
+          appendAiMsg('⚠️ Necesito al menos 4 terrenos filtrados para entrenar el modelo de Machine Learning. Prueba limpiando los filtros primero.');
+          return;
+        }
+        scrollToSection('machine-learning');
+        initMachineLearning(filteredCurrent);
+        appendAiMsg(`🤖 Iniciando entrenamiento de <strong>Machine Learning (Descenso del Gradiente)</strong> sobre ${filteredCurrent.length} terrenos... Observa cómo desciende el error RMSE en vivo.`);
+        toggleMlTraining((tr, te) => {
+          appendAiMsg(`✅ <strong>Modelo ML entrenado:</strong> Ecuación aprendida <strong>${$('mlLearnedEq').textContent}</strong> con RMSE de entrenamiento <strong>${money(tr)}</strong> y validación <strong>${money(te)}</strong>.`);
+        });
+        return;
+      }
+
+      // 3. OPTIMIZAR COSTO
+      if (/\b(optimo|optimiza|minimiza costo|funcion de costo)\b/.test(q)) {
+        if (!regCurrent) { appendAiMsg('⚠️ No hay suficientes datos para optimizar la función de costo.'); return; }
+        $('btnOptimal').click();
+        scrollToSection('costo');
+        appendAiMsg(`✦ He ajustado θ₀ y θ₁ a su <strong>mínimo global</strong>: EMC = <strong>${compact(regCurrent.mse)} USD²</strong> (RMSE = ${money(regCurrent.rmse)}).`);
+        return;
+      }
+
+      // 4. PREDECIR PRECIO DE UN METRAJE ESPECÍFICO (Ej: "predice 650 m2" o "cuanto vale un terreno de 1000 metros")
+      const predMatch = q.match(/(?:predic|cuanto vale|precio de|estim|simula).*?(\d+(?:\.\d+)?)\s*(?:m2|m²|metro)/) || q.match(/(\d+(?:\.\d+)?)\s*(?:m2|m²|metro).*?(?:vale|precio|cuesta|predic)/);
+      if (predMatch) {
+        const m2Val = Number(predMatch[1]);
+        if (!regCurrent || m2Val <= 0) {
+          appendAiMsg('⚠️ No hay un modelo de regresión activo para predecir ese metraje.');
+          return;
+        }
+        $('predictInputM2').value = m2Val;
+        $('predictSliderM2').value = Math.min(Number($('predictSliderM2').max), Math.max(Number($('predictSliderM2').min), m2Val));
+        updatePredictionBox(regCurrent);
+        chartScatter(filteredCurrent, regCurrent, +$('theta0').value, +$('theta1').value);
+        scrollToSection('regresion');
+        const yHat = regCurrent.intercept + regCurrent.slope * m2Val;
+        appendAiMsg(`📐 Según el modelo lineal actual (<strong>${$('statEq').textContent}</strong>), un terreno de <strong>${number(m2Val, 0)} m²</strong> tiene un valor estimado de <strong>${money(yHat)}</strong> (equivale a <strong>$${number(yHat / m2Val, 2)}/m²</strong>). También marqué el punto dorado en el gráfico.`);
+        return;
+      }
+
+      // 5. APLICAR FILTROS INTELIGENTES POR LENGUAJE NATURAL
+      const isFilterIntent = /\b(filtra|busca|muestra|quiero|ver terrenos|solo|parroquia|urbano|rural|plano|irregular|servicios|alcantarillado|presupuesto|menor|menos de|maximo|desde|mayor)\b/.test(q);
+      let applied = [];
+
+      // Detectar parroquia por nombre
+      const foundParish = names.find(p => q.includes(normStr(p)));
+      if (foundParish) { $('fParroquia').value = foundParish; applied.push(`Parroquia: ${foundParish}`); }
+
+      if (/\burban[oa]s?\b/.test(q)) { $('fZona').value = 'Urbano'; applied.push('Zona: Urbano'); }
+      else if (/\brural(es)?\b/.test(q)) { $('fZona').value = 'Rural'; applied.push('Zona: Rural'); }
+
+      if (/\bplan[oa]s?\b/.test(q)) { $('fTopo').value = 'Plano'; applied.push('Topografía: Plano'); }
+      else if (/\birregular(es)?\b/.test(q)) { $('fTopo').value = 'Irregular'; applied.push('Topografía: Irregular'); }
+
+      if (/\bcon servicios|servicios basicos|con todos los servicios\b/.test(q)) { $('fServ').value = 'Si'; applied.push('Servicios: Sí'); }
+      else if (/\bsin servicios\b/.test(q)) { $('fServ').value = 'No'; applied.push('Servicios: No'); }
+
+      if (/\bcon alcantarillado|todos los servicios\b/.test(q)) { $('fAlc').value = 'Si'; applied.push('Alcantarillado: Sí'); }
+      else if (/\bsin alcantarillado\b/.test(q)) { $('fAlc').value = 'No'; applied.push('Alcantarillado: No'); }
+
+      // Detectar presupuesto máximo (ej: "menor a 80000", "maximo 100k", "$90,000")
+      const maxPriceMatch = q.match(/(?:menor a|menos de|maximo|hasta|presupuesto|<=)\s*\$?\s*(\d+(?:[.,]\d+)?)\s*(k|mil)?/);
+      if (maxPriceMatch) {
+        let val = Number(maxPriceMatch[1].replace(',', '.'));
+        if (maxPriceMatch[2]) val *= 1000;
+        $('fMaxVal').value = Math.round(val);
+        applied.push(`Máx: ${money(val)}`);
+      }
+
+      // Detectar metraje mínimo (ej: "desde 500 m2", "mayor a 1000 metros")
+      const minM2Match = q.match(/(?:desde|mayor a|mas de|minimo|>=)\s*(\d+(?:\.\d+)?)\s*(?:m2|m²|metro)/);
+      if (minM2Match) {
+        const m2 = Number(minM2Match[1]);
+        $('fMinM2').value = m2;
+        applied.push(`Desde: ${m2} m²`);
+      }
+
+      if (applied.length > 0 && isFilterIntent) {
+        updateAll();
+        scrollToSection('explorar');
+        const avgPm2 = filteredCurrent.length ? mean(filteredCurrent.map(t => +t.val / +t.m2)) : NaN;
+        appendAiMsg(`🔎 <strong>Filtros aplicados (${applied.join(' · ')}):</strong> Encontré <strong>${filteredCurrent.length} terreno(s)</strong>${filteredCurrent.length ? ` con un valor promedio de <strong>$${number(avgPm2)}/m²</strong>` : ''}. Todas las gráficas y conclusiones ya fueron actualizadas.`);
+        return;
+      }
+
+      // 6. CONSULTAS ANALÍTICAS Y ESTADÍSTICAS SOBRE LOS DATOS ACTUALES
+      if (/\b(barat|econom|mejor precio|recomienda|parroquia)\b/.test(q)) {
+        const groups = {};
+        filteredCurrent.forEach(t => (groups[t.parr] ??= []).push(t));
+        const ranking = Object.entries(groups).map(([p, a]) => ({ p, avg: mean(a.map(t => +t.val / +t.m2)), count: a.length })).sort((a, b) => a.avg - b.avg);
+        if (!ranking.length) { appendAiMsg('No hay terrenos visibles para comparar parroquias.'); return; }
+        const top = ranking.slice(0, 3).map((r, i) => `${i + 1}. <strong>${r.p}</strong> ($${number(r.avg)}/m² · ${r.count} terrenos)`).join('<br>');
+        scrollToSection('explorar');
+        appendAiMsg(`💰 <strong>Ranking por menor precio promedio por m²:</strong><br>${top}`);
+        return;
+      }
+
+      if (/\b(asimetria|pearson|cola|curtosis|boxplot|forma|outlier)\b/.test(q)) {
+        if (!regCurrent) { appendAiMsg('Necesito al menos 2 terrenos para calcular asimetría y curtosis.'); return; }
+        scrollToSection('forma-boxplot');
+        const x = regCurrent.statX, y = regCurrent.statY;
+        const dirX = x.pearsonSkew2 > 0.15 ? 'positiva (cola hacia la derecha)' : x.pearsonSkew2 < -0.15 ? 'negativa (cola hacia la izquierda)' : 'simétrica';
+        const dirY = y.pearsonSkew2 > 0.15 ? 'positiva (cola hacia la derecha)' : y.pearsonSkew2 < -0.15 ? 'negativa (cola hacia la izquierda)' : 'simétrica';
+        appendAiMsg(`📊 <strong>Análisis de Forma y Boxplot:</strong><br>• <strong>Metraje (X):</strong> Asimetría de Pearson As₂ = <strong>${number(x.pearsonSkew2, 3)}</strong> (${dirX}), curtosis = <strong>${number(x.kurtosis, 2)}</strong> y <strong>${x.outliers.length} outliers</strong>.<br>• <strong>Valor (Y):</strong> Asimetría As₂ = <strong>${number(y.pearsonSkew2, 3)}</strong> (${dirY}), curtosis = <strong>${number(y.kurtosis, 2)}</strong> y <strong>${y.outliers.length} outliers</strong>.`);
+        return;
+      }
+
+      if (/\b(correlacion|regresion|ecuacion|r2|pendiente)\b/.test(q)) {
+        if (!regCurrent) { appendAiMsg('No hay datos suficientes para la regresión.'); return; }
+        scrollToSection('regresion');
+        appendAiMsg(`📈 <strong>Modelo de Regresión Lineal:</strong><br>• Correlación de Pearson: <strong>r = ${number(regCurrent.r, 4)}</strong> (${regCurrent.r >= 0 ? 'positiva' : 'negativa'})<br>• Determinación: <strong>R² = ${pct(regCurrent.r2 * 100)}</strong><br>• Ecuación: <strong>${$('statEq').textContent}</strong><br>• Error típico (RMSE): <strong>${money(regCurrent.rmse)}</strong>.`);
+        return;
+      }
+
+      // 7. RESUMEN INTEGRAL AUTOMÁTICO ("Resume todo" o consulta general)
+      if (!regCurrent) {
+        appendAiMsg(`Actualmente hay <strong>${filteredCurrent.length} terreno(s)</strong> visibles. Pídeme <em>"Reinicia todos los filtros"</em> para analizar la base completa.`);
+        return;
+      }
+      const x = regCurrent.statX, y = regCurrent.statY;
+      scrollToSection('conclusiones-sec');
+      appendAiMsg(`🧠 <strong>Resumen Ejecutivo (${regCurrent.n} terrenos):</strong><br>• <strong>Precio promedio:</strong> ${money(y.mean)} (Mediana: ${money(y.median)}) · <strong>Metraje promedio:</strong> ${number(x.mean, 0)} m².<br>• <strong>Correlación Pearson:</strong> r = <strong>${number(regCurrent.r, 4)}</strong> (${regCurrent.r >= 0 ? 'positiva' : 'negativa'}), R² = <strong>${pct(regCurrent.r2 * 100)}</strong>.<br>• <strong>Asimetría Pearson:</strong> X tiene As₂ = <strong>${number(x.pearsonSkew2, 2)}</strong> y Y tiene As₂ = <strong>${number(y.pearsonSkew2, 2)}</strong> (ambas tienden a cola derecha).<br>• <strong>Predicción:</strong> cada m² adicional cambia el valor en <strong>${money(Math.abs(regCurrent.slope))}</strong>.`);
+    }
+
+    // Eventos UI del Asistente IA
+    const openAi = () => {
+      aiDrawer.classList.add('open');
+      if (!aiMessages.children.length) {
+        appendAiMsg(`¡Hola! Soy tu <strong>Asistente IA</strong>. Puedo hacerlo todo en este dashboard por ti:<br>• <em>"Filtra terrenos urbanos en Baños con servicios"</em><br>• <em>"Entrena el modelo de Machine Learning"</em><br>• <em>"Predice el precio de un terreno de 750 m²"</em><br>• <em>"Resume todo el análisis estadístico"</em>`);
+      }
+      setTimeout(() => $('aiInput').focus(), 100);
+    };
+    $('aiFab').addEventListener('click', () => aiDrawer.classList.contains('open') ? aiDrawer.classList.remove('open') : openAi());
+    $('btnOpenAiHeader').addEventListener('click', openAi);
+    $('aiClose').addEventListener('click', () => aiDrawer.classList.remove('open'));
+    $('aiForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const val = $('aiInput').value;
+      $('aiInput').value = '';
+      processAiCommand(val);
+    });
+    document.querySelectorAll('.ai-quick-btn').forEach(btn => {
+      btn.addEventListener('click', () => processAiCommand(btn.dataset.prompt));
+    });
+
+    // Eventos generales del Dashboard
+    filterIds.forEach(id=>$(id).addEventListener(id==='fMaxVal'||id==='fMinM2'?'input':'change',updateAll));
+    $('btnReset').addEventListener('click',()=>{ $('fParroquia').value='Todas';$('fZona').value='Todas';$('fTopo').value='Todas';$('fAlc').value='Todos';$('fServ').value='Todos';$('fMaxVal').value='';$('fMinM2').value='';$('fOrden').value='pm2_asc';updateAll();});
+
+    document.querySelectorAll('.preset-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.preset;
+        $('fParroquia').value='Todas';$('fZona').value='Todas';$('fTopo').value='Todas';$('fAlc').value='Todos';$('fServ').value='Todos';$('fMaxVal').value='';$('fMinM2').value='';
+        if (type === 'urbano') $('fZona').value = 'Urbano';
+        if (type === 'rural') $('fZona').value = 'Rural';
+        if (type === 'economicos') $('fMaxVal').value = '100000';
+        if (type === 'completos') { $('fTopo').value = 'Plano'; $('fServ').value = 'Si'; $('fAlc').value = 'Si'; }
+        updateAll();
+      });
+    });
+
+    $('predictInputM2').addEventListener('input', ()=>{
+      if(regCurrent){
+        $('predictSliderM2').value = $('predictInputM2').value;
+        updatePredictionBox(regCurrent);
+        chartScatter(filteredCurrent, regCurrent, +$('theta0').value, +$('theta1').value);
+      }
+    });
+    $('predictSliderM2').addEventListener('input', ()=>{
+      if(regCurrent){
+        $('predictInputM2').value = $('predictSliderM2').value;
+        updatePredictionBox(regCurrent);
+        chartScatter(filteredCurrent, regCurrent, +$('theta0').value, +$('theta1').value);
+      }
+    });
+
+    $('btnMlTrain').addEventListener('click', () => toggleMlTraining());
+    $('btnMlStep').addEventListener('click', () => {
+      stopMlTraining();
+      stepMlEpoch(10);
+      $('mlStatusBadge').textContent = 'Avance manual (+10 épocas)';
+    });
+    $('btnMlReset').addEventListener('click', () => initMachineLearning(filteredCurrent));
+    $('mlLr').addEventListener('input', () => { $('mlLrVal').textContent = $('mlLr').value; });
+    $('mlEpochsMax').addEventListener('input', () => {
+      $('mlEpochsMaxVal').textContent = $('mlEpochsMax').value;
+      $('mlEpochNow').textContent = `${mlState.epoch} / ${$('mlEpochsMax').value}`;
+    });
+    $('mlSplit').addEventListener('input', () => {
+      const tr = Number($('mlSplit').value);
+      $('mlSplitVal').textContent = `${tr}% Train · ${100 - tr}% Test`;
+      initMachineLearning(filteredCurrent);
+    });
+
+    $('theta0').addEventListener('input',()=>{if(regCurrent)updateCostUI(filteredCurrent,regCurrent);});
+    $('theta1').addEventListener('input',()=>{if(regCurrent)updateCostUI(filteredCurrent,regCurrent);});
+    $('btnOptimal').addEventListener('click',()=>{if(!regCurrent)return;$('theta0').value=regCurrent.intercept;$('theta1').value=regCurrent.slope;updateCostUI(filteredCurrent,regCurrent);});
+
+    window.addEventListener('resize', () => {
+      if(filteredCurrent.length){
+        const x = fullStats(filteredCurrent.map(t=>+t.m2));
+        const y = fullStats(filteredCurrent.map(t=>+t.val));
+        drawCustomBoxplot('boxplotXCanvas', 'boxMetricsX', x, '#0d9488', v => compact(v)+' m²');
+        drawCustomBoxplot('boxplotYCanvas', 'boxMetricsY', y, '#2563eb', v => '$'+compact(v));
+      }
+    });
+
+    if(typeof L!=='undefined'&&$('map')){map=L.map('map',{scrollWheelZoom:false}).setView([-3.06,-79.13],9);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles © Esri'}).addTo(map);L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{opacity:.8,attribution:'Labels © Esri'}).addTo(map);$('btnCenterMap').addEventListener('click',()=>map.fitBounds(L.geoJSON(PARROQUIAS_GEOJSON).getBounds(),{padding:[15,15]}));}else{$('map').innerHTML='<div class="empty">No se pudo cargar el mapa. Comprueba tu conexión para acceder a Leaflet y Esri.</div>';}
+    renderLegend();updateAll();if(map)setTimeout(()=>map.invalidateSize(),250);
+  })();
+  </script>
+</body>
+</html>
